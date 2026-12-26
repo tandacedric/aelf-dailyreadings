@@ -362,7 +362,7 @@ Cette version a été testée sur un émulateur Pixel 9 Pro sous Android 17.
 Il faut Android Studio (ou un JDK 17 et le SDK Android), la plateforme Android 37 et le NDK `28.2.13676358`.
 
 ```bash
-git clone -b refonte-ecoute-carnet https://github.com/tandacedric/aelf-dailyreadings.git
+git clone https://github.com/tandacedric/aelf-dailyreadings.git
 cd aelf-dailyreadings
 ```
 
