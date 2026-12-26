@@ -14,7 +14,7 @@ class BibleBookmarkHelper(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         const val DB_NAME = "bible_bookmarks.db"
-        const val DB_VERSION = 2
+        const val DB_VERSION = 3
 
         const val TABLE_BOOKMARKS = "bible_bookmarks"
 
@@ -33,6 +33,12 @@ class BibleBookmarkHelper(context: Context) : SQLiteOpenHelper(
         const val COL_NOTE = "note"
         const val COL_CREATED_AT = "created_at"
         const val COL_UPDATED_AT = "updated_at"
+        const val COL_SOURCE_TITLE = "source_title"
+        const val COL_SOURCE = "source"
+        const val COL_SOURCE_REFERENCE = "source_reference"
+        const val COL_SOURCE_URI = "source_uri"
+
+        private val SOURCE_COLUMNS = listOf(COL_SOURCE_TITLE, COL_SOURCE, COL_SOURCE_REFERENCE, COL_SOURCE_URI)
 
         private val CREATE_TABLE_BOOKMARKS = """
             CREATE TABLE IF NOT EXISTS `$TABLE_BOOKMARKS` (
@@ -50,7 +56,11 @@ class BibleBookmarkHelper(context: Context) : SQLiteOpenHelper(
                 `$COL_TITLE` TEXT NOT NULL DEFAULT '',
                 `$COL_NOTE` TEXT NOT NULL DEFAULT '',
                 `$COL_CREATED_AT` INTEGER NOT NULL,
-                `$COL_UPDATED_AT` INTEGER NOT NULL
+                `$COL_UPDATED_AT` INTEGER NOT NULL,
+                `$COL_SOURCE_TITLE` TEXT NOT NULL DEFAULT '',
+                `$COL_SOURCE` TEXT NOT NULL DEFAULT '',
+                `$COL_SOURCE_REFERENCE` TEXT NOT NULL DEFAULT '',
+                `$COL_SOURCE_URI` TEXT NOT NULL DEFAULT ''
             );
         """
 
@@ -80,6 +90,12 @@ class BibleBookmarkHelper(context: Context) : SQLiteOpenHelper(
                 "ALTER TABLE `$TABLE_BOOKMARKS` ADD COLUMN `$COL_NOTE` TEXT NOT NULL DEFAULT '';"
             )
         }
+        if (oldVersion < 3) {
+            // v3: highlights in the mass and the offices, which do not have any book
+            for (column in SOURCE_COLUMNS) {
+                db.execSQL("ALTER TABLE `$TABLE_BOOKMARKS` ADD COLUMN `$column` TEXT NOT NULL DEFAULT '';")
+            }
+        }
         // Add further migrations here as DB_VERSION is incremented
     }
 
@@ -101,6 +117,10 @@ class BibleBookmarkHelper(context: Context) : SQLiteOpenHelper(
             put(COL_NOTE, bookmark.note)
             put(COL_CREATED_AT, bookmark.createdAt)
             put(COL_UPDATED_AT, bookmark.updatedAt)
+            put(COL_SOURCE_TITLE, bookmark.sourceTitle)
+            put(COL_SOURCE, bookmark.source)
+            put(COL_SOURCE_REFERENCE, bookmark.sourceReference)
+            put(COL_SOURCE_URI, bookmark.sourceUri)
         }
         return db.insertWithOnConflict(
             TABLE_BOOKMARKS,
@@ -195,7 +215,11 @@ class BibleBookmarkHelper(context: Context) : SQLiteOpenHelper(
             title = cursor.getString(cursor.getColumnIndexOrThrow(COL_TITLE)) ?: "",
             note = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTE)) ?: "",
             createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_CREATED_AT)),
-            updatedAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_UPDATED_AT))
+            updatedAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_UPDATED_AT)),
+            sourceTitle = cursor.getString(cursor.getColumnIndexOrThrow(COL_SOURCE_TITLE)) ?: "",
+            source = cursor.getString(cursor.getColumnIndexOrThrow(COL_SOURCE)) ?: "",
+            sourceReference = cursor.getString(cursor.getColumnIndexOrThrow(COL_SOURCE_REFERENCE)) ?: "",
+            sourceUri = cursor.getString(cursor.getColumnIndexOrThrow(COL_SOURCE_URI)) ?: ""
         )
     }
 }

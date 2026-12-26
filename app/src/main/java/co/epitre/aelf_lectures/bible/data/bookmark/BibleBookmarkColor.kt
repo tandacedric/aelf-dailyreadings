@@ -21,17 +21,19 @@ package co.epitre.aelf_lectures.bible.data.bookmark
 enum class BibleBookmarkColor(
     val key: String,
     val label: String,
+    /** What the color means, unless the reader chose something else */
+    val meaning: String,
     val lightHighlightHex: String,
     val lightIconHex: String,
     val darkHighlightHex: String,
     val darkIconHex: String,
 ) {
-    YELLOW("yellow", "Jaune", "#EFE2A6", "#D4A000", "#4A4119", "#FDE047"),
-    ORANGE("orange", "Orange", "#EFD3B8", "#D84315", "#4B3323", "#FB923C"),
-    PINK("pink", "Rose", "#EBCDD5", "#C2185B", "#4A2C39", "#F472B6"),
-    PURPLE("purple", "Violet", "#D9CEE6", "#6A1B9A", "#3A2F4F", "#C084FC"),
-    BLUE("blue", "Bleu", "#C6DAE8", "#1565C0", "#253E52", "#7DD3FC"),
-    GREEN("green", "Vert", "#CBDFC3", "#2E7D32", "#2B4330", "#6EE7B7");
+    YELLOW("yellow", "Jaune", "Important", "#EFE2A6", "#D4A000", "#4A4119", "#FDE047"),
+    ORANGE("orange", "Orange", "À demander", "#EFD3B8", "#D84315", "#4B3323", "#FB923C"),
+    PINK("pink", "Rose", "Ça me touche", "#EBCDD5", "#C2185B", "#4A2C39", "#F472B6"),
+    PURPLE("purple", "Violet", "Pour prier", "#D9CEE6", "#6A1B9A", "#3A2F4F", "#C084FC"),
+    BLUE("blue", "Bleu", "À relire", "#C6DAE8", "#1565C0", "#253E52", "#7DD3FC"),
+    GREEN("green", "Vert", "À vivre", "#CBDFC3", "#2E7D32", "#2B4330", "#6EE7B7");
 
     /** Highlight background hex for the WebView, per theme. */
     fun highlightHex(isDark: Boolean): String = if (isDark) darkHighlightHex else lightHighlightHex

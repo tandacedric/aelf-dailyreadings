@@ -24,6 +24,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.PreferenceManager;
+import androidx.lifecycle.Lifecycle;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -37,6 +38,8 @@ import java.util.Locale;
 import co.epitre.aelf_lectures.LecturesActivity;
 import co.epitre.aelf_lectures.R;
 import co.epitre.aelf_lectures.components.webviewpool.WebViewPoolManager;
+import co.epitre.aelf_lectures.highlights.HighlightPage;
+import co.epitre.aelf_lectures.highlights.PageHighlights;
 import co.epitre.aelf_lectures.library.LibraryItem;
 import co.epitre.aelf_lectures.library.Readings;
 import co.epitre.aelf_lectures.notes.NoteFragment;
@@ -65,6 +68,7 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
     private boolean isPageLoaded = false;
     private boolean isListening = false;
     private List<String> speakingIds = Collections.emptyList();
+    private PageHighlights highlights;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -88,15 +92,6 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
                 "utf-8",
                 historyURL
         );
-    }
-
-    /**
-     * Extension hooks for subclasses to configure/cleanup WebView (e.g. JS interfaces)
-     */
-    protected void onWebViewCreated(@NonNull WebView webView) {
-    }
-
-    protected void onWebViewDestroyed(@NonNull WebView webView) {
     }
 
     private void onPageLoaded() {
@@ -163,6 +158,28 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
     }
 
     /*
+     * Highlights
+     */
+
+    /**
+     * Identify the page, to store what is highlighted there
+     */
+    @Nullable
+    protected abstract HighlightPage getHighlightPage();
+
+    /**
+     * Highlights of the page, to add at its end. The target is the one to show, if any.
+     */
+    @NonNull
+    protected String getHighlightsHtml(@Nullable String target) {
+        return highlights == null ? "" : highlights.html(target);
+    }
+
+    protected boolean hasHighlight(@Nullable String id) {
+        return highlights != null && highlights.has(id);
+    }
+
+    /*
      * Actions on the selected text
      */
 
@@ -175,6 +192,9 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
     @Override
     public boolean onContextMenuCreate(ActionMode mode, Menu menu) {
         mode.getMenuInflater().inflate(R.menu.context_reading, menu);
+        // The floating menu starts with these ones
+        menu.findItem(R.id.action_passage_highlight).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        menu.findItem(R.id.action_passage_note).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         return true;
     }
 
@@ -197,6 +217,13 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
     @Override
     public boolean onContextMenuItemClicked(ActionMode mode, MenuItem item) {
         int itemId = item.getItemId();
+        if (itemId == R.id.action_passage_highlight) {
+            if (highlights != null) {
+                // Closing the menu clears the selection
+                highlights.addSelection(mode::finish);
+            }
+            return true;
+        }
         if (itemId != R.id.action_passage_favorite && itemId != R.id.action_passage_to_read
                 && itemId != R.id.action_passage_listen && itemId != R.id.action_passage_note) {
             return false;
@@ -322,8 +349,9 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
         // Do not turn the screen off while reading
         rootView.setKeepScreenOn(true);
 
-        // Subclass hook
-        onWebViewCreated(mWebView);
+        // Install the highlights
+        highlights = new PageHighlights(lecturesActivity, mWebView, this::getHighlightPage);
+        highlights.attach();
 
         // Follow the choices of the reader
         PreferenceManager.getDefaultSharedPreferences(requireContext().getApplicationContext())
@@ -348,10 +376,8 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
             return;
         }
 
-        // Subclass hook
-        if (mWebView != null) {
-            onWebViewDestroyed(mWebView);
-        }
+        highlights.detach();
+        highlights = null;
 
         // Release WebView references, allow them to be garbage collected
         replaceView(R.id.LectureView, rootView, mWebviewPlaceHolder);
@@ -375,6 +401,10 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
         super.onPause();
         setAccessibilityVisible(false);
         Speech.removeListener(this);
+        // Only when the reader turned the page: coming back from another application changes nothing
+        if (highlights != null && lecturesActivity.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+            highlights.close();
+        }
     }
 
     private void setAccessibilityVisible(boolean visible) {

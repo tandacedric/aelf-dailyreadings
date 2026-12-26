@@ -60,6 +60,9 @@ public class BibleBookChapter {
 
             verse = verse.replaceAll("[\\[\\]+*]+", "<span aria-hidden=\"true\">$0</span>");
 
+            // Do not leave a punctuation mark alone on its line
+            verse = verse.replaceAll(" (?=[!?:;»])", "\u00A0").replace("« ", "«\u00A0");
+
             chapterStringBuilder.append("<span class=\"line\"");
             String effectiveVerseId = (verseRef != null && !verseRef.isEmpty()) ? verseRef : "0";
             chapterStringBuilder.append(" id=\"verse-");

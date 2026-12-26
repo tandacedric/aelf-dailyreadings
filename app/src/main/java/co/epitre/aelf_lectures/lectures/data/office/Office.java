@@ -49,9 +49,11 @@ public class Office implements Serializable {
         int position = -1;
         for (LectureVariants lectureVariants : getLectures()) {
             position++;
-            Lecture lecture = lectureVariants.get(0);
-            if (key.equals(lecture.key)) {
-                return position;
+            // The alternative texts have their own key
+            for (Lecture lecture : lectureVariants.mLectures) {
+                if (key.equals(lecture.key)) {
+                    return position;
+                }
             }
         }
 

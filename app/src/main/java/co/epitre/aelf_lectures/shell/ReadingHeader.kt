@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.epitre.aelf_lectures.ui.Aelf
@@ -148,7 +149,7 @@ class ReadingHeader @JvmOverloads constructor(context: Context, attrs: Attribute
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            title, style = AelfType.cardTitle, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            title, style = AelfType.cardTitle.copy(fontWeight = FontWeight.Bold), color = colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .weight(1f, fill = false)
                                 .semantics { heading() }

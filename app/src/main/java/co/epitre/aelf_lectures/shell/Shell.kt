@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.epitre.aelf_lectures.bible.data.bookmark.BibleBookmark
 import co.epitre.aelf_lectures.library.Library
 import co.epitre.aelf_lectures.library.LibraryItem
 import co.epitre.aelf_lectures.speech.AudioExport
@@ -63,6 +64,12 @@ class Shell(private val context: Context) {
     var item by mutableStateOf<LibraryItem?>(null)
         private set
 
+    /** What the reader is highlighting, if any */
+    var highlight by mutableStateOf<BibleBookmark?>(null)
+        private set
+
+    private var onHighlightClosed: () -> Unit = {}
+
     var message by mutableStateOf<ShellMessage?>(null)
         private set
 
@@ -92,6 +99,31 @@ class Shell(private val context: Context) {
     fun setReadingItem(from: ReadingHost, newItem: LibraryItem?) {
         if (host === from) {
             item = newItem
+        }
+    }
+
+    //
+    // Highlights
+    //
+
+    fun openHighlight(newHighlight: BibleBookmark, onClosed: () -> Unit) {
+        if (highlight?.id != newHighlight.id) {
+            closeHighlight()
+        }
+        highlight = newHighlight
+        onHighlightClosed = onClosed
+    }
+
+    fun updateHighlight(newHighlight: BibleBookmark?) {
+        if (newHighlight != null && highlight?.id == newHighlight.id) {
+            highlight = newHighlight
+        }
+    }
+
+    fun closeHighlight() {
+        if (highlight != null) {
+            highlight = null
+            onHighlightClosed()
         }
     }
 

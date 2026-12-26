@@ -64,6 +64,7 @@ import co.epitre.aelf_lectures.ui.Huge
 import co.epitre.aelf_lectures.ui.OneLineText
 import co.epitre.aelf_lectures.LecturesActivity
 import co.epitre.aelf_lectures.base.open
+import co.epitre.aelf_lectures.highlights.HighlightBar
 import co.epitre.aelf_lectures.library.Library
 import co.epitre.aelf_lectures.notes.NewNoteSheet
 import co.epitre.aelf_lectures.notes.Notes
@@ -115,8 +116,11 @@ private fun ShellBar(activity: LecturesActivity, shell: Shell, onTab: (NavTab) -
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         } else {
             HorizontalDivider(color = colors.line, thickness = 1.dp)
+            val highlight = shell.highlight
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Row(
+                if (highlight != null) {
+                    Box(Modifier.navigationBarsPadding().widthIn(max = 560.dp)) { HighlightBar(activity, highlight) }
+                } else Row(
                     modifier = Modifier
                         .navigationBarsPadding()
                         .widthIn(max = 560.dp)

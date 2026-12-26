@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -65,13 +67,14 @@ private fun partIcon(partRef: String): ImageVector = when (partRef) {
     else -> Huge.Bible
 }
 
-/** The parts of the Bible, then the books of the selected one. The bookmarks are the last "part". */
+/** The parts of the Bible, then the books of the selected one. What the reader highlighted is the last "part". */
 @Composable
 fun BibleMenuScreen(
     initialBiblePartId: Int = 0,
     onPageChanged: (Int) -> Unit = {},
     onSearch: () -> Unit = {},
-    onItemClick: (String) -> Unit = {}
+    onItemClick: (String) -> Unit = {},
+    highlights: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val bibleBookList = remember { BibleBookList.getInstance() }
@@ -99,9 +102,10 @@ fun BibleMenuScreen(
             BackHandler { page = lastPart }
             Row(Modifier.padding(start = 10.dp, end = 24.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(Huge.Back, "Retour", { page = lastPart })
-                Text("Mes signets", style = AelfType.reading, color = Aelf.colors.ink, modifier = Modifier.padding(start = 6.dp).semantics { heading() })
+                Text("Mes passages surlignés", style = AelfType.reading, color = Aelf.colors.ink, modifier = Modifier.padding(start = 6.dp).semantics { heading() })
             }
-            BibleBookmarksScreen(onItemClick = onItemClick)
+            Spacer(Modifier.height(10.dp))
+            highlights()
         } else {
             BibleBooks(parts, page, lastPage, {
                 lastPart = page
@@ -146,7 +150,7 @@ private fun BibleBooks(
             }
             item(key = "parts") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val tiles = parts.map { it.name to partIcon(it.partRef) } + ("Mes signets" to Huge.Bookmark)
+                    val tiles = parts.map { it.name to partIcon(it.partRef) } + ("Mes passages surlignés" to Huge.Highlight)
                     tiles.withIndex().chunked(2).forEach { row ->
                         TileRow {
                             row.forEach { (index, tile) ->

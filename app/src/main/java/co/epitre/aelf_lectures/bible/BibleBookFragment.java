@@ -231,6 +231,19 @@ public class BibleBookFragment extends BibleFragment implements ReadingHost, Spe
         return view;
     }
 
+    /**
+     * The verses the reader asked for, if they are in this chapter. Ex: ", 28"
+     */
+    @NonNull
+    private String getVerses(String chapterRef) {
+        Bundle args = getArguments();
+        String reference = args == null ? null : args.getString(BIBLE_REFERENCE);
+        if (reference == null || !reference.matches("[0-9A-Za-z]+, ?[0-9a-z.,\\- ]+") || !reference.startsWith(chapterRef + ",")) {
+            return "";
+        }
+        return ", " + reference.substring(chapterRef.length() + 1).trim();
+    }
+
     private void updateHeader() {
         if (mHeader == null || mViewPager == null) {
             return;
@@ -243,9 +256,11 @@ public class BibleBookFragment extends BibleFragment implements ReadingHost, Spe
             bookName = mBibleBookEntry.getBookName();
         }
         if ("Ps".equals(mBibleBookEntry.getBookRef())) {
-            mHeader.show("Psaume " + chapterRef, "Livre des Psaumes", position);
+            mHeader.show("Psaume " + chapterRef + getVerses(chapterRef), "Livre des Psaumes", position);
         } else if (count > 1) {
-            mHeader.show(bookName + " " + chapterRef, "Chapitre " + (position + 1) + " sur " + count, position);
+            // Some chapters are not numbers. Ex: the additions to the book of Esther
+            boolean isInOrder = String.valueOf(position + 1).equals(chapterRef);
+            mHeader.show(bookName + " " + chapterRef + getVerses(chapterRef), isInOrder ? "Chapitre " + chapterRef + " sur " + count : count + " chapitres", position);
         } else {
             mHeader.show(bookName, "Bible", position);
         }

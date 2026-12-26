@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 import co.epitre.aelf_lectures.components.ReadingFragment;
 import co.epitre.aelf_lectures.lectures.data.office.Lecture;
 import co.epitre.aelf_lectures.lectures.data.office.LectureVariants;
+import co.epitre.aelf_lectures.highlights.HighlightPage;
 import co.epitre.aelf_lectures.library.LibraryItem;
 import co.epitre.aelf_lectures.library.Readings;
 
@@ -34,6 +35,18 @@ public class LectureFragment extends ReadingFragment {
             return null;
         }
         return parent.getReadingKey(args.getInt(ARG_POSITION));
+    }
+
+    @Nullable
+    @Override
+    protected HighlightPage getHighlightPage() {
+        String key = getReadingKey();
+        Bundle args = getArguments();
+        SectionLecturesFragment parent = (SectionLecturesFragment)getParentFragment();
+        if (key == null || args == null || parent == null) {
+            return null;
+        }
+        return new HighlightPage("", key, () -> parent.getReadingItem(args.getInt(ARG_POSITION)));
     }
 
     @Nullable
@@ -73,9 +86,18 @@ public class LectureFragment extends ReadingFragment {
 
         Lecture lecture = lectureVariants.get(variant);
 
+        // Did the reader ask for one of the highlights of this page ?
+        String target = parent.getTargetHighlight();
+        if (hasHighlight(target)) {
+            parent.clearTargetHighlight();
+        } else {
+            target = null;
+        }
+
         // Build HTML
+        String body = Readings.pageHtml(parent.getOfficeType(), lecture);
         StringBuilder htmlString = new StringBuilder();
-        htmlString.append("<!DOCTYPE html><html><head>");
+        htmlString.append("<!DOCTYPE html><html").append(target == null ? "" : " class=\"target-pending\"").append("><head>");
         htmlString.append("<link href=\"css/common.css\" type=\"text/css\" rel=\"stylesheet\" media=\"screen\" />");
         htmlString.append("<link href=\"");
         htmlString.append(getThemeCss());
@@ -84,10 +106,12 @@ public class LectureFragment extends ReadingFragment {
         htmlString.append(getPageCss());
         htmlString.append("</style>");
         htmlString.append("</head>");
-        htmlString.append("<body>");
-        htmlString.append(Readings.pageHtml(parent.getOfficeType(), lecture));
+        // The numbers of the verses are in the margin
+        htmlString.append(body.contains("class=\"verse\"") ? "<body class=\"numbered\">" : "<body>");
+        htmlString.append(body);
         htmlString.append(getNextPageHtml(parent.getNextPageTitle(position)));
         htmlString.append("<script src=\"js/lecture.js\" charset=\"utf-8\"></script>\n");
+        htmlString.append(getHighlightsHtml(target));
         htmlString.append("<script src=\"js/copy.js\" charset=\"utf-8\"></script>\n");
         htmlString.append("<script src=\"js/speech.js\" charset=\"utf-8\"></script>\n");
         htmlString.append("</body></html>");

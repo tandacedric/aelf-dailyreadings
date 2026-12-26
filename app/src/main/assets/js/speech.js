@@ -227,7 +227,7 @@ window.addEventListener('resize', hide_word);
  * While listening, touching a line moves the voice there
  */
 document.addEventListener('click', function(event) {
-    if (!document.body.classList.contains('listening') || event.target.closest('a, mark.aelf-bookmark')) {
+    if (!document.body.classList.contains('listening') || event.target.closest('a, .verse, mark.aelf-bookmark')) {
         return;
     }
     if (!window.getSelection().isCollapsed) {

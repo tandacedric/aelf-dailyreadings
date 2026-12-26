@@ -3,6 +3,10 @@ package co.epitre.aelf_lectures.bible.data.bookmark
 import org.json.JSONObject
 import java.util.UUID
 
+/**
+ * A passage highlighted by the reader. In the mass and the offices, there is no book: the chapter is
+ * the key of the text, and the "source*" fields tell where it comes from.
+ */
 data class BibleBookmark(
     val id: String = UUID.randomUUID().toString(),
     val bookRef: String,
@@ -28,7 +32,16 @@ data class BibleBookmark(
     val note: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
+    /** Title of the text. Ex: "Évangile : « Heureux les pauvres de cœur »" */
+    val sourceTitle: String = "",
+    /** Ex: "Messe du samedi 26 décembre" */
+    val source: String = "",
+    /** Ex: "Mt 5, 1-12" */
+    val sourceReference: String = "",
+    val sourceUri: String = "",
 ) {
+    val isFromBible: Boolean get() = bookRef.isNotEmpty()
+
     fun toJsonObject(): JSONObject {
         val rangeObj = JSONObject().apply {
             put("startVerse", startVerse)

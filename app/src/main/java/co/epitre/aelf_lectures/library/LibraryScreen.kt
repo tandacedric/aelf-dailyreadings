@@ -37,7 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.epitre.aelf_lectures.LecturesActivity
 import co.epitre.aelf_lectures.base.open
-import co.epitre.aelf_lectures.bible.ui.BibleBookmarksScreen
+import co.epitre.aelf_lectures.highlights.HighlightsScreen
+import co.epitre.aelf_lectures.highlights.rememberHighlights
 import co.epitre.aelf_lectures.shell.Links
 import co.epitre.aelf_lectures.speech.Speech
 import co.epitre.aelf_lectures.ui.Aelf
@@ -53,7 +54,7 @@ import co.epitre.aelf_lectures.ui.TileRow
 
 private const val TAB_TO_READ = 0
 private const val TAB_FAVORITES = 1
-private const val TAB_BOOKMARKS = 2
+private const val TAB_HIGHLIGHTS = 2
 
 @Composable
 fun LibraryScreen(activity: LecturesActivity) {
@@ -79,22 +80,22 @@ fun LibraryScreen(activity: LecturesActivity) {
                     val tile = Modifier.weight(1f).fillMaxHeight()
                     Tile(Huge.Bookmark, "À lire", { tab = TAB_TO_READ }, tile, count(Library.toRead.size), tab == TAB_TO_READ, isNarrow = true)
                     Tile(Huge.Heart, "Favoris", { tab = TAB_FAVORITES }, tile, count(Library.favorites.size), tab == TAB_FAVORITES, isNarrow = true)
-                    Tile(Huge.Highlight, "Signets", { tab = TAB_BOOKMARKS }, tile, "De la Bible", tab == TAB_BOOKMARKS, isNarrow = true)
+                    Tile(Huge.Highlight, "Surlignés", { tab = TAB_HIGHLIGHTS }, tile, count(rememberHighlights().size, "passage"), tab == TAB_HIGHLIGHTS, isNarrow = true)
                 }
             }
         }
         when (tab) {
             TAB_TO_READ -> ToRead(activity)
             TAB_FAVORITES -> Favorites(activity)
-            TAB_BOOKMARKS -> BibleBookmarksScreen(onItemClick = { activity.open(it) })
+            TAB_HIGHLIGHTS -> HighlightsScreen(activity)
         }
     }
 }
 
-private fun count(count: Int) = when (count) {
+private fun count(count: Int, name: String = "texte") = when (count) {
     0 -> "Rien encore"
-    1 -> "1 texte"
-    else -> "$count textes"
+    1 -> "1 $name"
+    else -> "$count ${name}s"
 }
 
 @Composable

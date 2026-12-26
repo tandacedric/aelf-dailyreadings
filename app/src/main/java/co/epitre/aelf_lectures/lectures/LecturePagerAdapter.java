@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.util.SparseIntArray;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapter;
@@ -84,6 +85,19 @@ public class LecturePagerAdapter extends FragmentStatePagerAdapter {
             return null;
         }
         return lectureVariants.get(mVariantIds.get(position, 0));
+    }
+
+    /**
+     * Which one of the alternative texts of this page has this key. The first one if none has.
+     */
+    public int findVariantId(int position, @Nullable String key) {
+        int count = key != null && hasVariants(position) ? getVariantTitles(position).size() : 0;
+        for (int variant = 0; variant < count; variant++) {
+            if (key.equals(getLectureVariants(position).get(variant).getKey())) {
+                return variant;
+            }
+        }
+        return 0;
     }
 
     public int getLectureVariantId(int position) {

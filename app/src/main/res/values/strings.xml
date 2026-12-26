@@ -50,9 +50,7 @@
     <string name="copy_failed">Aucun texte à copier</string>
 
     <!-- Context menu buttons -->
-    <string name="action_bookmark_add">Ajouter un signet</string>
-    <string name="action_bookmark_save">Enregistrer</string>
-    <string name="action_bookmark_delete">Supprimer</string>
+    <string name="action_passage_highlight">Surligner</string>
 
     <!-- Dialogs -->
     <string name="dialog_about_title">À propos</string>
@@ -69,8 +67,9 @@
     <string name="dialog_whats_new_title">Nouveautés</string>
     <string name="dialog_whats_new_major_content">Merci d\'avoir mis à jour \"&app_name;\" !
         \n
-        \n🔖 Nouvelle fonction dans la Bible : Les signets\; pour retrouver rapidement un passage de
-        votre choix. Sélectionnez, cliquez sur « Ajouter un signet », et c\'est fait !
+        \n🖍 Surlignez les passages de votre choix, à la messe, dans les offices et dans la Bible :
+        sélectionnez, touchez « Surligner », choisissez une couleur et ajoutez une note. Tout se retrouve
+        dans « Ma liste ».
         \n
         \n🔎 Le moteur de recherche de la Bible a été complètement repensé. Il est maintenant possible
         de restreindre la recherche à certains livres de la Bible ou bien de chercher une référence

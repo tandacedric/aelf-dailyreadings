@@ -13,7 +13,7 @@ function get_displayed_text(title) {
     container.innerHTML = document.body.innerHTML;
 
     // Remove what is not part of the text
-    var ignored = container.querySelectorAll('script, .app-office-navigation');
+    var ignored = container.querySelectorAll('script, .app-office-navigation' + (title ? ', .book-name' : ''));
     for (i = 0; i < ignored.length; i++) {
         ignored[i].parentNode.removeChild(ignored[i]);
     }

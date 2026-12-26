@@ -78,6 +78,8 @@ public class SectionLecturesFragment extends SectionFragment implements
     Lock preventCancel = new ReentrantLock();
     private boolean shouldListen = false;
     private String followedKey = null;
+    private String targetHighlight = null;
+    private int targetVariant = 0;
 
     /**
      * Global managers / resources
@@ -200,6 +202,15 @@ public class SectionLecturesFragment extends SectionFragment implements
             host = "";
         }
         String fragment = uri.getFragment();
+
+        // A highlight to show, along with the variant of the text it belongs to
+        targetHighlight = uri.getQueryParameter("bookmark");
+        try {
+            String variant = uri.getQueryParameter("variant");
+            targetVariant = variant == null ? 0 : Integer.parseInt(variant);
+        } catch (NumberFormatException e) {
+            targetVariant = 0;
+        }
 
         // Set default values
         whatwhen = new WhatWhen();
@@ -356,6 +367,15 @@ public class SectionLecturesFragment extends SectionFragment implements
             return null;
         }
         return Readings.item(activity, whatwhen.what, whatwhen.when, lecture, lecturesPagerAdapter.getLectureVariantId(position));
+    }
+
+    @Nullable
+    String getTargetHighlight() {
+        return targetHighlight;
+    }
+
+    void clearTargetHighlight() {
+        targetHighlight = null;
     }
 
     private void updateReadingItem() {
@@ -524,6 +544,15 @@ public class SectionLecturesFragment extends SectionFragment implements
         }
 
         lecturesPagerAdapter = new LecturePagerAdapter(getChildFragmentManager(), office, whatwhen.copy());
+        int variant = lecturesPagerAdapter.findVariantId(position, whatwhen.anchor);
+        if (variant == 0 && lecturesPagerAdapter.hasVariants(position) && targetVariant < lecturesPagerAdapter.getVariantTitles(position).size()) {
+            // Same key for all of them
+            variant = targetVariant;
+        }
+        targetVariant = 0;
+        if (variant > 0) {
+            lecturesPagerAdapter.setLectureVariantId(position, variant);
+        }
         mViewPager.setAdapter(lecturesPagerAdapter);
         mViewPager.setCurrentItem(position);
 
@@ -828,7 +857,8 @@ public class SectionLecturesFragment extends SectionFragment implements
             // If we have an anchor, attempt to find corresponding position
             if (isSuccess) {
                 if (whatwhen.anchor != null && office != null) {
-                    position = office.getLecturePosition(whatwhen.anchor);
+                    // The text may be missing. Ex: the link comes from another day
+                    position = Math.max(0, office.getLecturePosition(whatwhen.anchor));
                 }
             }
 

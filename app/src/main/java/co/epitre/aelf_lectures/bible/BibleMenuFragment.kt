@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import co.epitre.aelf_lectures.LecturesActivity
+import co.epitre.aelf_lectures.highlights.HighlightsScreen
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookList
 import co.epitre.aelf_lectures.bible.ui.BibleMenuScreen
 import co.epitre.aelf_lectures.ui.AelfTheme
@@ -42,7 +43,8 @@ class BibleMenuFragment : BibleFragment() {
                     onItemClick = { link ->
                         val act = activity as? LecturesActivity
                         act?.onIntent(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
-                    }
+                    },
+                    highlights = { HighlightsScreen(requireActivity() as LecturesActivity) }
                 ) }
             }
         }
@@ -70,7 +72,7 @@ class BibleMenuFragment : BibleFragment() {
             val partTitle = parts[currentPageState].name
             return "Bible de la liturgie — $partTitle"
         } else if (currentPageState == parts.size) {
-            return "Bible de la liturgie — Signets"
+            return "Bible de la liturgie — Passages surlignés"
         }
         return null
     }

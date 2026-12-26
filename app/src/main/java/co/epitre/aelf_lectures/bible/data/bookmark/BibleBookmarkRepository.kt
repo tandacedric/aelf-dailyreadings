@@ -39,6 +39,11 @@ interface BibleBookmarkRepository {
         }
 
         val BIBLE_ORDER_COMPARATOR = Comparator<BibleBookmark> { b1, b2 ->
+            // The mass and the offices come after the Bible
+            if (b1.isFromBible != b2.isFromBible) {
+                return@Comparator if (b1.isFromBible) -1 else 1
+            }
+
             val bookList = BibleBookList.getInstance()
             val bookIdx1 = bookList.getBookIndex(b1.bookRef)
             val bookIdx2 = bookList.getBookIndex(b2.bookRef)
@@ -136,71 +141,6 @@ class RealBibleBookmarkRepository internal constructor(context: Context) : Bible
 
     override fun clearAll() {
         dbHelper.deleteAll()
-        listeners.forEach { it.onBookmarksChanged() }
-    }
-}
-
-class MockBibleBookmarkRepository(
-    initialBookmarks: List<BibleBookmark> = listOf(
-        BibleBookmark(
-            id = "1",
-            bookRef = "Gn",
-            chapterRef = "1",
-            startVerse = 1,
-            startOffset = 0,
-            endVerse = 3,
-            endOffset = 0,
-            exact = "Au commencement, Dieu créa le ciel et la terre...",
-            createdAt = System.currentTimeMillis()
-        )
-    )
-) : BibleBookmarkRepository {
-    private val bookmarks = initialBookmarks.toMutableList()
-    private val listeners = CopyOnWriteArrayList<BibleBookmarkRepository.OnBookmarkChangeListener>()
-
-    override fun registerListener(listener: BibleBookmarkRepository.OnBookmarkChangeListener) {
-        listeners.addIfAbsent(listener)
-    }
-
-    override fun unregisterListener(listener: BibleBookmarkRepository.OnBookmarkChangeListener) {
-        listeners.remove(listener)
-    }
-
-    override fun saveBookmark(bookmark: BibleBookmark): Boolean {
-        bookmarks.removeAll { it.id == bookmark.id }
-        bookmarks.add(bookmark)
-        listeners.forEach { it.onBookmarksChanged() }
-        return true
-    }
-
-    override fun deleteBookmark(id: String): Boolean {
-        val removed = bookmarks.removeAll { it.id == id }
-        if (removed) {
-            listeners.forEach {
-                it.onBookmarkDeleted(id)
-                it.onBookmarksChanged()
-            }
-        }
-        return removed
-    }
-
-    override fun getBookmark(id: String): BibleBookmark? {
-        return bookmarks.find { it.id == id }
-    }
-
-    override fun getBookmarksForChapter(bookRef: String, chapterRef: String): List<BibleBookmark> {
-        return bookmarks.filter { it.bookRef == bookRef && it.chapterRef == chapterRef }
-    }
-
-    override fun getAllBookmarks(sortOrder: SortOrder): List<BibleBookmark> {
-        return when (sortOrder) {
-            SortOrder.CREATION_DATE -> bookmarks.sortedByDescending { it.createdAt }
-            SortOrder.BIBLE_ORDER -> bookmarks.sortedWith(BibleBookmarkRepository.BIBLE_ORDER_COMPARATOR)
-        }
-    }
-
-    override fun clearAll() {
-        bookmarks.clear()
         listeners.forEach { it.onBookmarksChanged() }
     }
 }
