@@ -1,7 +1,5 @@
 package co.epitre.aelf_lectures.lectures;
 
-import static co.epitre.aelf_lectures.utils.Utils.Capitalize;
-
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -9,56 +7,46 @@ import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AlphaAnimation;
-import android.view.animation.Animation;
-import android.view.animation.DecelerateInterpolator;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.RelativeLayout;
-import android.widget.Spinner;
-import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
-import androidx.appcompat.widget.ListPopupWindow;
-import androidx.appcompat.widget.TooltipCompat;
+import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 import androidx.viewpager.widget.ViewPager;
 
-import com.google.android.material.tabs.TabLayout;
-
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 import co.epitre.aelf_lectures.R;
 import co.epitre.aelf_lectures.base.SectionFragment;
-import co.epitre.aelf_lectures.components.DatePickerFragment;
 import co.epitre.aelf_lectures.components.NetworkStatusMonitor;
+import co.epitre.aelf_lectures.components.ReadingFragment;
 import co.epitre.aelf_lectures.lectures.data.AelfDate;
 import co.epitre.aelf_lectures.lectures.data.OfficeTypes;
 import co.epitre.aelf_lectures.lectures.data.WhatWhen;
 import co.epitre.aelf_lectures.lectures.data.office.Lecture;
 import co.epitre.aelf_lectures.lectures.data.office.LectureVariants;
 import co.epitre.aelf_lectures.lectures.data.office.Office;
-import co.epitre.aelf_lectures.lectures.data.office.OfficeInformations;
-import co.epitre.aelf_lectures.lectures.data.office.OfficeLiturgyOption;
+import co.epitre.aelf_lectures.library.LibraryItem;
+import co.epitre.aelf_lectures.library.Readings;
 import co.epitre.aelf_lectures.settings.SettingsActivity;
+import co.epitre.aelf_lectures.shell.LoadingView;
+import co.epitre.aelf_lectures.shell.ReadingAction;
+import co.epitre.aelf_lectures.shell.ReadingHeader;
+import co.epitre.aelf_lectures.shell.ReadingHost;
+import co.epitre.aelf_lectures.shell.ReadingPage;
+import co.epitre.aelf_lectures.speech.Speech;
+import co.epitre.aelf_lectures.speech.SpeechState;
+import co.epitre.aelf_lectures.speech.SpeechTrack;
+import co.epitre.aelf_lectures.ui.Huge;
 
 /**
  * Created by jean-tiare on 05/12/17.
@@ -66,9 +54,10 @@ import co.epitre.aelf_lectures.settings.SettingsActivity;
 
 public class SectionLecturesFragment extends SectionFragment implements
         LectureLoadProgressListener,
-        DatePickerFragment.CalendarDialogListener,
         NetworkStatusMonitor.NetworkStatusChangedListener,
-        SharedPreferences.OnSharedPreferenceChangeListener
+        SharedPreferences.OnSharedPreferenceChangeListener,
+        ReadingHost,
+        Speech.Listener
 {
     public static final String TAG = "SectionOfficesFragment";
 
@@ -87,6 +76,8 @@ public class SectionLecturesFragment extends SectionFragment implements
     private int position = 0;
     DownloadOfficeTask currentRefresh = null;
     Lock preventCancel = new ReentrantLock();
+    private boolean shouldListen = false;
+    private String followedKey = null;
 
     /**
      * Global managers / resources
@@ -98,7 +89,8 @@ public class SectionLecturesFragment extends SectionFragment implements
      * The {@link ViewPager} that will host the section contents.
      */
     ViewPager mViewPager;
-    protected TabLayout mTabLayout;
+    private ReadingHeader mHeader;
+    private LoadingView mLoadingView;
     LecturePagerAdapter lecturesPagerAdapter = null;
 
     // This is called number of screen rotate + 1. The last time with a null argument :/
@@ -111,7 +103,7 @@ public class SectionLecturesFragment extends SectionFragment implements
         settings = PreferenceManager.getDefaultSharedPreferences(activity.getApplicationContext());
 
         // Select where to go from here
-        Uri uri = activity.getIntent().getData();
+        Uri uri = getRequestedUri();
         if (whatwhen != null) {
             // Coming from "back" button. Nothing to do.
         } else if (savedInstanceState != null) {
@@ -131,6 +123,7 @@ public class SectionLecturesFragment extends SectionFragment implements
             }
         } else if (uri != null) {
             parseIntentUri(uri);
+            shouldListen = requireArguments().getBoolean(ARG_LISTEN, false);
         } else {
             whatwhen = new WhatWhen();
 
@@ -150,26 +143,26 @@ public class SectionLecturesFragment extends SectionFragment implements
 
         // Get view handles
         mViewPager = view.findViewById(R.id.pager);
-        mTabLayout = view.findViewById(R.id.pager_title_strip);
-        mTabLayout.setTabIndicatorFullWidth(true);
 
-        // Setup the chapter selection menu
-        mTabLayout.addOnTabSelectedListener(new LectureVariantSelectionListener());
+        // Setup the header: the title leads to the other pages
+        mHeader = view.findViewById(R.id.reading_header);
+        mHeader.setOnBack(() -> activity.getOnBackPressedDispatcher().onBackPressed());
+        mHeader.setOnDate(whatwhen.when, this::onDatePicked);
+        mHeader.setOnPage(this::onPagePicked);
+        updateHeader();
 
-        // Populate the tabs
-        mTabLayout.setupWithViewPager(mViewPager, false);
-
-        // Install event handler
-        Button cancelButton = view.findViewById(R.id.cancelButton);
-        cancelButton.setOnClickListener(new View.OnClickListener() {
+        // Keep the actions in sync with the displayed page
+        mViewPager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override
-            public void onClick(View view) {
-                cancelLectureLoad();
+            public void onPageSelected(int position) {
+                updateReadingItem();
+                updateHeader();
             }
         });
 
-        // Reset menu handle in case we come from the 'back' button
-        mMenu = null;
+        // Install event handler
+        mLoadingView = view.findViewById(R.id.loading);
+        mLoadingView.setOnCancel(this::cancelLectureLoad);
 
         // Asynchronously load lectures
         loadLecture(true);
@@ -329,8 +322,135 @@ public class SectionLecturesFragment extends SectionFragment implements
     }
 
     //
+    // Reading
+    //
+
+    /**
+     * Get the lecture at a given position, unless there is nothing to read there
+     */
+    @Nullable
+    private Lecture getReading(int position) {
+        if (lecturesPagerAdapter == null || !isSuccess) {
+            return null;
+        }
+        Lecture lecture = lecturesPagerAdapter.getLecture(position);
+        if (lecture == null || lecture.getKey() == null || lecture.getKey().equals("navigation") || lecture.getKey().equals("error")) {
+            return null;
+        }
+        return lecture;
+    }
+
+    @Nullable
+    String getReadingKey(int position) {
+        Lecture lecture = getReading(position);
+        if (lecture == null) {
+            return null;
+        }
+        return Readings.key(whatwhen.what, whatwhen.when, lecture, lecturesPagerAdapter.getLectureVariantId(position));
+    }
+
+    @Nullable
+    LibraryItem getReadingItem(int position) {
+        Lecture lecture = getReading(position);
+        if (lecture == null) {
+            return null;
+        }
+        return Readings.item(activity, whatwhen.what, whatwhen.when, lecture, lecturesPagerAdapter.getLectureVariantId(position));
+    }
+
+    private void updateReadingItem() {
+        if (mViewPager != null) {
+            activity.getShell().setReadingItem(this, getReadingItem(mViewPager.getCurrentItem()));
+        }
+    }
+
+    @NonNull
+    public OfficeTypes getOfficeType() {
+        return whatwhen.what;
+    }
+
+    @Override
+    public void onDownloadAudio() {
+        if (mViewPager == null || lecturesPagerAdapter == null) {
+            return;
+        }
+        String key = getReadingKey(mViewPager.getCurrentItem());
+        for (SpeechTrack track: Readings.tracks(activity, whatwhen.what, whatwhen.when, office, lecturesPagerAdapter::getLectureVariantId)) {
+            if (track.getKey().equals(key)) {
+                String title = track.getSubtitle() + " " + whatwhen.when.toShortPrettyString() + " " + track.getTitle();
+                activity.getShell().saveAudio(Collections.singletonList(track), title);
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void onListen() {
+        if (mViewPager == null || lecturesPagerAdapter == null) {
+            return;
+        }
+
+        // Start from the current page, then go on with the next ones
+        String key = getReadingKey(mViewPager.getCurrentItem());
+        List<SpeechTrack> tracks = Readings.tracks(activity, whatwhen.what, whatwhen.when, office, lecturesPagerAdapter::getLectureVariantId);
+        for (int i = 0; i < tracks.size(); i++) {
+            if (tracks.get(i).getKey().equals(key)) {
+                Speech.play(activity, tracks, i);
+                return;
+            }
+        }
+    }
+
+    // Turn the page along with the voice, unless the reader is looking at something else
+    @Override
+    public void onSpeechChanged(@NonNull SpeechState state) {
+        String key = state.getTrack() == null ? null : state.getTrack().getKey();
+        if (key == null || key.equals(followedKey)) {
+            followedKey = key;
+            return;
+        }
+
+        boolean wasFollowing = followedKey != null && mViewPager != null && followedKey.equals(getReadingKey(mViewPager.getCurrentItem()));
+        followedKey = key;
+        if (!wasFollowing) {
+            return;
+        }
+        for (int i = 0; i < lecturesPagerAdapter.getCount(); i++) {
+            if (key.equals(getReadingKey(i))) {
+                mViewPager.setCurrentItem(i);
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void onCopyText() {
+        ReadingFragment.copyDisplayedText(requireContext(), getChildFragmentManager(), null);
+    }
+
+    @Override
+    public void onShareText() {
+        onShare();
+    }
+
+    //
     // Lifecycle
     //
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        activity.getShell().showReading(this);
+        updateReadingItem();
+        Speech.addListener(this);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        Speech.removeListener(this);
+        followedKey = null;
+    }
 
     @Override
     public void onResume() {
@@ -355,7 +475,8 @@ public class SectionLecturesFragment extends SectionFragment implements
         super.onDestroyView();
 
         mViewPager = null;
-        mTabLayout = null;
+        mHeader = null;
+        mLoadingView = null;
     }
 
     @Override
@@ -406,293 +527,55 @@ public class SectionLecturesFragment extends SectionFragment implements
         mViewPager.setAdapter(lecturesPagerAdapter);
         mViewPager.setCurrentItem(position);
 
-        refreshUI(whatwhen);
+        updateHeader();
+        updateReadingItem();
+
+        if (shouldListen && isSuccess) {
+            onListen();
+        }
+        shouldListen = false;
     }
 
-    public void updateCalendarButtonLabel(WhatWhen whatwhen) {
-        if(mMenu == null) {
+    private void onPagePicked(int position, int variant) {
+        if (mViewPager == null || lecturesPagerAdapter == null) {
             return;
         }
-
-        MenuItem calendarItem = mMenu.findItem(R.id.action_calendar);
-        if (calendarItem == null) {
-            return;
+        if (variant != lecturesPagerAdapter.getLectureVariantId(position)) {
+            lecturesPagerAdapter.setLectureVariantId(position, variant);
         }
-
-        calendarItem.setTitle(whatwhen.when.toShortPrettyString());
-    }
-
-    private void updateDrawerHeader() {
-        View drawerHeaderView = inflateDrawerHeaderView(R.layout.navigation_drawer_header_offices);
-
-        // Make sure we have a header
-        if (drawerHeaderView == null) {
-            return;
-        }
-
-        if (isLoading) {
-            updateDrawerHeaderLoading(drawerHeaderView);
-        } else if (isSuccess && office != null && office.getInformations() != null) {
-            updateDrawerHeaderNominal(drawerHeaderView);
-        } else {
-            updateDrawerHeaderError(drawerHeaderView);
-        }
-
-        // Set the drawer header
-        setDrawerHeaderView(drawerHeaderView);
-    }
-
-    private void updateDrawerHeaderLoading(View drawerHeaderView) {
-        TextView liturgicalDayView = drawerHeaderView.findViewById(R.id.drawer_header_liturgical_day);
-        liturgicalDayView.setText(Capitalize("Chargement..."));
-    }
-
-    private void updateDrawerHeaderError(View drawerHeaderView) {
-        TextView liturgicalDayView = drawerHeaderView.findViewById(R.id.drawer_header_liturgical_day);
-        TextView liturgicalTimeView = drawerHeaderView.findViewById(R.id.drawer_header_liturgical_time);
-        liturgicalDayView.setText(Capitalize("Erreur"));
-        liturgicalTimeView.setText("Cet office n'est pas dans notre calendrier");
-    }
-
-    private void updateDrawerHeaderNominal(View drawerHeaderView) {
-        // Get Informations
-        OfficeInformations informations = office.getInformations();
-
-        // Get a handle on the views
-        TextView liturgicalDayView = drawerHeaderView.findViewById(R.id.drawer_header_liturgical_day);
-        TextView liturgicalTimeView = drawerHeaderView.findViewById(R.id.drawer_header_liturgical_time);
-        Spinner LiturgicalRegionView = drawerHeaderView.findViewById(R.id.drawer_header_region);
-        LinearLayout liturgicalOptionsListView = drawerHeaderView.findViewById(R.id.drawer_header_liturgical_options);
-
-        // Set the day
-        liturgicalDayView.setText(Capitalize(informations.getLiturgicalDay()));
-
-        // Set the time view
-        String year = informations.getLiturgicalYear();
-        String psalterWeek = informations.getRomanPsalterWeek();
-        StringBuilder builder = new StringBuilder();
-
-        if (year != null) {
-            builder.append("Année ");
-            builder.append(Capitalize(year));
-        }
-
-        if (year != null && psalterWeek != null) {
-            builder.append(" — ");
-        }
-
-        if (psalterWeek != null) {
-            builder.append("Semaine ");
-            builder.append(psalterWeek);
-        }
-
-        liturgicalTimeView.setText(builder.toString());
-
-        // Set region(s)
-        setupHeaderRegion(LiturgicalRegionView, informations.getRegion());
-
-        // Set the liturgy options
-        liturgicalOptionsListView.removeAllViews();
-        for (OfficeLiturgyOption liturgyOption: informations.getLiturgyOptions()) {
-            // Inflate view
-            View liturgicalOptionView = getLayoutInflater().inflate(
-                    R.layout.navigation_drawer_liturgical_options_fragment,
-                    liturgicalOptionsListView,
-                    false
-            );
-
-            // Set the fields
-            View liturgicalColorView = liturgicalOptionView.findViewById(R.id.drawer_header_liturgical_color);
-            TextView liturgicalDayTitleView = liturgicalOptionView.findViewById(R.id.drawer_header_liturgical_day_title);
-            TextView liturgicalDayDegreeView = liturgicalOptionView.findViewById(R.id.drawer_header_liturgical_day_degree);
-
-            liturgicalDayTitleView.setText(Capitalize(liturgyOption.getName()));
-            liturgicalDayDegreeView.setText(liturgyOption.getDegree());
-
-            String tooltipColor = liturgyOption.getColor();
-            switch (liturgyOption.getColor()) {
-                case "blanc":
-                    liturgicalColorView.setBackgroundColor(getThemeColorAttribute(R.attr.colorLiturgicalWhite));
-                    break;
-                case "vert":
-                    liturgicalColorView.setBackgroundColor(getThemeColorAttribute(R.attr.colorLiturgicalGreen));
-                    break;
-                case "rouge":
-                    liturgicalColorView.setBackgroundColor(getThemeColorAttribute(R.attr.colorLiturgicalRed));
-                    break;
-                case "violet":
-                    liturgicalColorView.setBackgroundColor(getThemeColorAttribute(R.attr.colorLiturgicalPurple));
-                    break;
-                case "rose":
-                    liturgicalColorView.setBackgroundColor(getThemeColorAttribute(R.attr.colorLiturgicalPink));
-                    break;
-                case "noir":
-                    liturgicalColorView.setBackgroundColor(getThemeColorAttribute(R.attr.colorLiturgicalBlack));
-                    break;
-                default:
-                    liturgicalColorView.setBackgroundColor(getThemeColorAttribute(R.attr.colorLiturgicalUnknown));
-                    tooltipColor = null;
-                    break;
-            }
-
-            if (tooltipColor != null) {
-                TooltipCompat.setTooltipText(
-                    liturgicalOptionView,
-                    "Couleur liturgique: "+tooltipColor
-                );
-            }
-
-            // Attach option
-            liturgicalOptionsListView.addView(liturgicalOptionView);
-        }
-    }
-
-    void setupHeaderRegion(Spinner LiturgicalRegionView, String region) {
-        // Get resources
-        List<String> regionValues = Arrays.asList(getResources().getStringArray(R.array.pref_region_values));
-
-        // Setup spinner layout
-        ArrayAdapter<CharSequence> regionAdapter = ArrayAdapter.createFromResource(
-                requireContext(),
-                R.array.pref_region_title,
-                R.layout.navigation_drawer_header_office_region
-        );
-        regionAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        LiturgicalRegionView.setAdapter(regionAdapter);
-
-        // Select the current region
-        if (region != null && regionValues.contains(region)) {
-            int regionPosition = regionValues.indexOf(region);
-            LiturgicalRegionView.setSelection(regionPosition);
-        }
-
-        // Set region change listener
-        LiturgicalRegionView.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
-                String selectedRegionValue = regionValues.get(position);
-                if (selectedRegionValue.equals(region)) {
-                    return;
-                }
-
-                settings.edit().putString(SettingsActivity.KEY_PREF_REGION, selectedRegionValue).apply();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parentView) {}
-        });
-    }
-
-    //
-    // Option menu
-    //
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-
-        // Inflate the menu; this adds items to the action bar
-        inflater.inflate(R.menu.toolbar_offices, menu);
-
-        // Update to date button with "this.date"
-        updateCalendarButtonLabel(whatwhen);
-        updateMenuNetworkVisibility();
+        mViewPager.setCurrentItem(position);
+        updateReadingItem();
+        updateHeader();
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int itemId = item.getItemId();
-
-        if (itemId == R.id.action_refresh) {
-            return onRefresh("menu");
-        } else if (itemId == R.id.action_calendar) {
-            return onCalendar();
-        } else if (itemId == R.id.action_share) {
-            return onShare();
-        } else {
-            return super.onOptionsItemSelected(item);
+    public void showNextPage() {
+        if (mViewPager != null) {
+            mViewPager.setCurrentItem(mViewPager.getCurrentItem() + 1);
         }
     }
 
-    private void updateMenuNetworkVisibility() {
-        if(mMenu == null) {
-            return;
+    /**
+     * Name of the page after this one, unless this is the last one
+     */
+    @Nullable
+    String getNextPageTitle(int position) {
+        if (lecturesPagerAdapter == null || position + 1 >= lecturesPagerAdapter.getCount()) {
+            return null;
         }
-
-        boolean visible = networkStatusMonitor.isNetworkAvailable();
-
-        for (int menu_id: new int[]{R.id.action_refresh, R.id.action_sync_do}) {
-            MenuItem item = mMenu.findItem(menu_id);
-            if (item == null) {
-                return;
-            }
-            item.setVisible(visible);
-        }
+        Lecture next = lecturesPagerAdapter.getLecture(position + 1);
+        return next == null || next.getShortTitle() == null ? null : Readings.shortTitle(next);
     }
 
-    //
-    // Lecture variant selection
-    //
-
-    private void showLectureVariantSelectionMenu(View menuAnchor, final int position) {
-        Context ctx = getContext();
-        if (ctx == null || menuAnchor == null || mTabLayout == null || lecturesPagerAdapter == null) {
-            return;
+    @NonNull
+    @Override
+    public List<ReadingAction> getMoreActions() {
+        List<ReadingAction> actions = new ArrayList<>();
+        if (networkStatusMonitor.isNetworkAvailable()) {
+            actions.add(new ReadingAction(getString(R.string.action_refresh), Huge.INSTANCE.getRefresh(), () -> onRefresh("menu")));
+            actions.add(new ReadingAction(getString(R.string.action_sync_do), Huge.INSTANCE.getDownload(), activity::onSyncDo));
         }
-
-        // Build menu
-        final ListPopupWindow listPopupWindow = new ListPopupWindow(ctx);
-        listPopupWindow.setAnchorView(menuAnchor);
-        listPopupWindow.setDropDownGravity(Gravity.CENTER);
-        listPopupWindow.setHeight(ListPopupWindow.WRAP_CONTENT);
-        listPopupWindow.setWidth(menuAnchor.getWidth());
-        listPopupWindow.setAdapter(new ArrayAdapter(getContext(),
-                android.R.layout.simple_list_item_1, lecturesPagerAdapter.getVariantTitles(position)));
-
-        // Handle events
-        listPopupWindow.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int variant, long id) {
-                listPopupWindow.dismiss();
-                lecturesPagerAdapter.setLectureVariantId(position, variant);
-            }
-        });
-
-        // Display menu
-        listPopupWindow.show();
-    }
-
-    private class LectureVariantSelectionListener implements TabLayout.OnTabSelectedListener {
-        @Override
-        public void onTabSelected(TabLayout.Tab tab) {
-            if (lecturesPagerAdapter == null) {
-                return;
-            }
-
-            if (!lecturesPagerAdapter.hasVariants(tab.getPosition())) {
-                return;
-            }
-
-            tab.setIcon(R.drawable.ic_drop_down);
-        }
-
-        @Override
-        public void onTabUnselected(TabLayout.Tab tab) {
-            tab.setIcon(null);
-        }
-
-        @Override
-        public void onTabReselected(TabLayout.Tab tab) {
-            if (lecturesPagerAdapter == null) {
-                return;
-            }
-
-            if (!lecturesPagerAdapter.hasVariants(tab.getPosition())) {
-                return;
-            }
-
-            showLectureVariantSelectionMenu(tab.view, tab.getPosition());
-        }
+        return actions;
     }
 
     //
@@ -701,7 +584,6 @@ public class SectionLecturesFragment extends SectionFragment implements
 
     @Override
     public void onNetworkStatusChanged(NetworkStatusMonitor.NetworkStatusEvent networkStatusEvent) {
-        updateMenuNetworkVisibility();
         switch (networkStatusEvent) {
             case NETWORK_ON:
                 // Attempt to reload current slide, If there was an error.
@@ -728,18 +610,6 @@ public class SectionLecturesFragment extends SectionFragment implements
             position = 0;
         }
         loadLecture(false);
-        return true;
-    }
-
-    public boolean onCalendar() {
-        Bundle args = new Bundle();
-        args.putLong("time", whatwhen.when.getTimeInMillis());
-
-        DatePickerFragment calendarDialog = new DatePickerFragment();
-        calendarDialog.setListener(this);
-        calendarDialog.setArguments(args);
-        calendarDialog.show(getChildFragmentManager(), "datePicker");
-
         return true;
     }
 
@@ -797,18 +667,13 @@ public class SectionLecturesFragment extends SectionFragment implements
             subject += " " + prettyDate;
         }
 
-        // Create the intent
-        Intent intent = new Intent(Intent.ACTION_SEND);
-        intent.setType("text/plain");
-        intent.putExtra(Intent.EXTRA_TEXT, message);
-        intent.putExtra(Intent.EXTRA_SUBJECT, subject);
-        startActivity(Intent.createChooser(intent, getString(R.string.action_share)));
+        activity.shareText(subject, message);
 
         // All done !
         return true;
     }
 
-    public void onCalendarDialogPicked(int year, int month, int day) {
+    private void onDatePicked(int year, int month, int day) {
         AelfDate date = new AelfDate(year, month, day);
 
         // do not refresh if date did not change to avoid unnecessary flickering
@@ -825,11 +690,34 @@ public class SectionLecturesFragment extends SectionFragment implements
     // Loader
     //
 
-    protected void refreshUI(WhatWhen whatwhen) {
-        actionBar.setTitle(whatwhen.what.actionBarName());
-        drawerView.setCheckedItem(whatwhen.what.getMenuId());
-        updateCalendarButtonLabel(whatwhen);
-        updateDrawerHeader();
+    private void updateHeader() {
+        if (mHeader == null || mViewPager == null) {
+            return;
+        }
+
+        String office = whatwhen.what.actionBarName();
+        String subtitle = office + " · " + whatwhen.when.toShortPrettyString();
+        int position = mViewPager.getCurrentItem();
+        Lecture lecture = lecturesPagerAdapter == null ? null : lecturesPagerAdapter.getLecture(position);
+        if (lecture == null || lecture.getShortTitle() == null) {
+            mHeader.setPages(office, Collections.emptyList(), false);
+            mHeader.show(office, whatwhen.when.toShortPrettyString(), 0);
+            return;
+        }
+
+        List<ReadingPage> pages = new ArrayList<>();
+        for (int i = 0; i < lecturesPagerAdapter.getCount(); i++) {
+            Lecture page = lecturesPagerAdapter.getLecture(i);
+            String title = Readings.longTitle(page);
+            pages.add(new ReadingPage(
+                    Readings.shortTitle(page),
+                    title == null ? page.getReference() : title,
+                    lecturesPagerAdapter.hasVariants(i) ? lecturesPagerAdapter.getVariantTitles(i) : Collections.emptyList(),
+                    lecturesPagerAdapter.getLectureVariantId(i)
+            ));
+        }
+        mHeader.setPages(office, pages, false);
+        mHeader.show(Readings.shortTitle(lecture), subtitle, position);
     }
 
     protected void setLoading(final boolean loading) {
@@ -845,48 +733,36 @@ public class SectionLecturesFragment extends SectionFragment implements
             return;
         }
 
-        TypedValue colorValue = new TypedValue();
-        ctx.getTheme().resolveAttribute(R.attr.colorLectureAccent, colorValue, true);
-
-        final RelativeLayout loadingOverlay = view.findViewById(R.id.loadingOverlay);
-        final ProgressBar loadingIndicator = view.findViewById(R.id.loadingIndicator);
-        final Button cancelButton = view.findViewById(R.id.cancelButton);
-        final int colorAccent = colorValue.data;
-
-        if(loadingOverlay == null || loadingIndicator == null || cancelButton == null) {
+        final LoadingView loadingView = mLoadingView;
+        if (loadingView == null) {
             return;
         }
 
-        refreshUI(whatwhen);
+        updateHeader();
 
-        loadingOverlay.post(() -> {
-            if(loading) {
-                Animation fadeIn = new AlphaAnimation(0, 1);
-                fadeIn.setInterpolator(new DecelerateInterpolator());
-                fadeIn.setStartOffset(500);
-                fadeIn.setDuration(500);
-
-                Animation buttonFadeIn = new AlphaAnimation(0, 1);
-                buttonFadeIn.setInterpolator(new DecelerateInterpolator());
-                buttonFadeIn.setStartOffset(2500);
-                buttonFadeIn.setDuration(500);
-
-                loadingIndicator.getIndeterminateDrawable().setColorFilter(colorAccent, android.graphics.PorterDuff.Mode.MULTIPLY);
-                cancelButton.setVisibility(View.VISIBLE);
-                cancelButton.setAnimation(buttonFadeIn);
-                loadingOverlay.setVisibility(View.VISIBLE);
-                loadingOverlay.setAnimation(fadeIn);
-            } else {
-                Animation fadeOut = new AlphaAnimation(1, 0);
-                fadeOut.setInterpolator(new DecelerateInterpolator());
-                fadeOut.setDuration(250);
-
-                cancelButton.setVisibility(View.GONE);
-                loadingOverlay.setVisibility(View.INVISIBLE);
-                loadingOverlay.setAnimation(fadeOut);
-            }
-        });
+        // Most of the time, the texts are already on the phone: do not flicker
+        loadingView.removeCallbacks(showLoading);
+        loadingView.removeCallbacks(allowCancel);
+        loadingView.setCanCancel(false);
+        if (loading) {
+            loadingView.postDelayed(showLoading, 400);
+            loadingView.postDelayed(allowCancel, 2500);
+        } else {
+            loadingView.setVisibility(View.GONE);
+        }
     }
+
+    private final Runnable showLoading = () -> {
+        if (mLoadingView != null) {
+            mLoadingView.setVisibility(View.VISIBLE);
+        }
+    };
+
+    private final Runnable allowCancel = () -> {
+        if (mLoadingView != null) {
+            mLoadingView.setCanCancel(true);
+        }
+    };
 
     public void loadLecture(boolean useCache) {
         // Cancel any pending load
@@ -972,22 +848,4 @@ public class SectionLecturesFragment extends SectionFragment implements
             throw e;
         }
     }
-
-    //
-    // Utils
-    //
-
-    @ColorInt
-    int getThemeColorAttribute(int resid) {
-        Context ctx = getContext();
-        if (ctx == null) {
-            return 0;
-        }
-
-        TypedValue typedValue = new TypedValue();
-        Resources.Theme theme = ctx.getTheme();
-        theme.resolveAttribute(resid, typedValue, true);
-        return typedValue.data;
-    }
-
 }

@@ -1,42 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <androidx.appcompat.widget.Toolbar
-        xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:app="http://schemas.android.com/apk/res-auto"
-        android:id="@+id/toolbar"
-        android:layout_height="wrap_content"
+    <!-- Main content -->
+    <FrameLayout
+        android:id="@+id/section_container"
         android:layout_width="match_parent"
-        android:minHeight="?attr/actionBarSize"
-        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar" />
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
-    <androidx.drawerlayout.widget.DrawerLayout
-        android:id="@+id/drawer_layout"
-        android:layout_height="match_parent"
-        android:layout_width="match_parent" >
-
-        <!-- Main content -->
-        <FrameLayout
-            android:id="@+id/section_container"
-            android:background="?attr/colorLectureBackground"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <!-- Drawer aka "menu" -->
-        <!-- Documentation: https://developer.android.com/training/material/design-library.html -->
-        <com.google.android.material.navigation.NavigationView
-            android:id="@+id/drawer_navigation_view"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="start"
-            app:insetForeground="@null"
-            app:itemBackground="?attr/drawableMenuItemBg"
-            app:itemTextColor="@drawable/menu_item_text"
-            app:menu="@menu/drawer" />
-
-    </androidx.drawerlayout.widget.DrawerLayout>
+    <!-- Navigation, reading actions, player and messages -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/shell_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 </LinearLayout>

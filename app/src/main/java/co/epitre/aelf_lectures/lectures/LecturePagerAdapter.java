@@ -86,6 +86,10 @@ public class LecturePagerAdapter extends FragmentStatePagerAdapter {
         return lectureVariants.get(mVariantIds.get(position, 0));
     }
 
+    public int getLectureVariantId(int position) {
+        return mVariantIds.get(position, 0);
+    }
+
     public void setLectureVariantId(int position, int variant) {
         if(position < this.getCount()) {
             mVariantIds.put(position, variant);

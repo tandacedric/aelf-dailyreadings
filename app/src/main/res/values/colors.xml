@@ -1,25 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+	<!-- Keep in sync with AelfTheme.kt and the "theme-*.css" files -->
+
 	<!-- Light theme -->
-	<color name="light_aelf_primary">#13171F</color>
-	<color name="light_aelf_primary_dark">#1E2024</color>
-	<color name="light_aelf_window_background">#F0EADF</color>
-	<color name="light_aelf_lecture_background">#efe3ce</color>
-	<color name="light_aelf_lecture_background_darker">#d6cbb8</color>
-	<color name="light_aelf_lecture_background_26">#42efe3ce</color>
-	<color name="light_aelf_lecture_text">#5d451a</color>
-	<color name="light_aelf_accent">#bf2329</color>
-	<color name="light_aelf_accent_dark">#bf2329</color>
+	<color name="light_aelf_primary_dark">#F4F2EC</color>
+	<color name="light_aelf_window_background">#F4F2EC</color>
+	<color name="light_aelf_lecture_background">#F4F2EC</color>
+	<color name="light_aelf_lecture_background_darker">#E1DDD2</color>
+	<color name="light_aelf_surface">#FBFAF6</color>
+	<color name="light_aelf_surface_soft">#EAE7DE</color>
+	<color name="light_aelf_lecture_text">#33383A</color>
+	<color name="light_aelf_text_soft">#626763</color>
+	<color name="light_aelf_accent">#4A6B5F</color>
 
 	<!-- Dark theme -->
-	<color name="dark_aelf_primary">#13171F</color>            <!-- http://paletton.com/#uid=13J0u0k5W6N5dkR5MeDdF5Vk65w -->
-	<color name="dark_aelf_primary_dark">#1E2024</color>
-	<color name="dark_aelf_window_background">#2E2E33</color>
-	<color name="dark_aelf_lecture_background">#1d1e23</color> <!-- http://paletton.com/#uid=13E1k0ke15J79fQ6-6Bjt4Npb3- -->
-	<color name="dark_aelf_lecture_background_darker">#1d1e23</color>
-	<color name="dark_aelf_lecture_text">#f8f7fa</color>
-	<color name="dark_aelf_accent">#f9787e</color>             <!-- http://paletton.com/#uid=35B1k0kq8opg-vKlrryt0jU-9eO -->
-	<color name="dark_aelf_accent_dark">#d8474e</color>        <!-- http://paletton.com/#uid=35B1k0kq8opg-vKlrryt0jU-9eO -->
+	<color name="dark_aelf_primary_dark">#1B1E1D</color>
+	<color name="dark_aelf_window_background">#1B1E1D</color>
+	<color name="dark_aelf_lecture_background">#1B1E1D</color>
+	<color name="dark_aelf_lecture_background_darker">#343937</color>
+	<color name="dark_aelf_surface">#242827</color>
+	<color name="dark_aelf_surface_soft">#2D3230</color>
+	<color name="dark_aelf_lecture_text">#D9DAD3</color>
+	<color name="dark_aelf_text_soft">#9EA39E</color>
+	<color name="dark_aelf_accent">#A5C0B3</color>
 
 	<!-- Common -->
 	<color name="white">#ffffffff</color>

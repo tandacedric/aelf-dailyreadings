@@ -50,22 +50,22 @@ public class AelfDate extends GregorianCalendar {
 
         if (isWithin7NextDays()) {
             String intro = withDeterminant ? "de " : "";
-            return intro + new SimpleDateFormat(dayFormat).format(getTimeInMillis()) + " prochain";
+            return intro + new SimpleDateFormat(dayFormat, Locale.FRANCE).format(getTimeInMillis()) + " prochain";
         }
 
         if (isWithin7PrevDays()) {
             String intro = withDeterminant ? "de " : "";
-            return intro + new SimpleDateFormat(dayFormat).format(getTimeInMillis()) + " dernier";
+            return intro + new SimpleDateFormat(dayFormat, Locale.FRANCE).format(getTimeInMillis()) + " dernier";
         }
 
         if (isSameYear(new GregorianCalendar())) {
             String intro = withDeterminant ? "du " : "";
-            return intro + new SimpleDateFormat(dayFormat+" d "+monthFormat).format(getTimeInMillis());
+            return intro + new SimpleDateFormat(dayFormat+" d "+monthFormat, Locale.FRANCE).format(getTimeInMillis());
         }
 
         // Long version: be explicit
         String intro = withDeterminant ? "du " : "";
-        return intro + new SimpleDateFormat(dayFormat+" d "+monthFormat+" y").format(getTimeInMillis());
+        return intro + new SimpleDateFormat(dayFormat+" d "+monthFormat+" y", Locale.FRANCE).format(getTimeInMillis());
     }
 
     public String toPrettyString() {
@@ -77,7 +77,7 @@ public class AelfDate extends GregorianCalendar {
     }
 
     public String toIsoString() {
-        return new SimpleDateFormat("yyyy-MM-dd").format(getTimeInMillis());
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(getTimeInMillis());
     }
 
     public String toUrlString() {

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Actions on the selected text -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_passage_favorite"
+        android:orderInCategory="30"
+        android:title="@string/action_passage_favorite"
+        app:showAsAction="always|withText" />
+    <item
+        android:id="@+id/action_passage_to_read"
+        android:orderInCategory="31"
+        android:title="@string/action_passage_to_read"
+        app:showAsAction="always|withText" />
+    <item
+        android:id="@+id/action_passage_note"
+        android:orderInCategory="29"
+        android:title="@string/action_passage_note"
+        app:showAsAction="always|withText" />
+    <item
+        android:id="@+id/action_passage_listen"
+        android:orderInCategory="32"
+        android:title="@string/action_passage_listen"
+        app:showAsAction="always|withText" />
+</menu>

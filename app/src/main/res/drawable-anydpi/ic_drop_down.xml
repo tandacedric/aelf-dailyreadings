@@ -3,7 +3,7 @@
     android:height="24dp"
     android:viewportWidth="15"
     android:viewportHeight="15"
-    android:tint="#FFFFFF">
+    android:tint="?attr/colorControlNormal">
   <group android:translateX="-4.5"
       android:translateY="-4.8125">
       <path

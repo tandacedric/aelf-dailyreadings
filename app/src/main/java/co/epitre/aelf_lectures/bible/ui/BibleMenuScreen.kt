@@ -1,556 +1,264 @@
 package co.epitre.aelf_lectures.bible.ui
 
-import android.content.Intent
-import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import co.epitre.aelf_lectures.LecturesActivity
 import androidx.preference.PreferenceManager
-import co.epitre.aelf_lectures.R
+import co.epitre.aelf_lectures.bible.data.bible.BibleBookEntry
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookEntryType
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookList
 import co.epitre.aelf_lectures.bible.data.bible.BiblePart
+import co.epitre.aelf_lectures.library.Readings
 import co.epitre.aelf_lectures.settings.SettingsActivity
+import co.epitre.aelf_lectures.ui.Aelf
+import co.epitre.aelf_lectures.ui.AelfTheme
+import co.epitre.aelf_lectures.ui.AelfType
+import co.epitre.aelf_lectures.ui.Huge
+import co.epitre.aelf_lectures.ui.RoundIconButton
+import co.epitre.aelf_lectures.ui.SmallCardShape
+import co.epitre.aelf_lectures.ui.Tile
+import co.epitre.aelf_lectures.ui.TileRow
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private fun partIcon(partRef: String): ImageVector = when (partRef) {
+    "psaumes" -> Huge.Music
+    "nouveau" -> Huge.Cross
+    else -> Huge.Bible
+}
+
+/** The parts of the Bible, then the books of the selected one. The bookmarks are the last "part". */
 @Composable
 fun BibleMenuScreen(
     initialBiblePartId: Int = 0,
     onPageChanged: (Int) -> Unit = {},
+    onSearch: () -> Unit = {},
     onItemClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
     val bibleBookList = remember { BibleBookList.getInstance() }
     val parts = bibleBookList.parts
-    val totalPages = parts.size + 1 // 3 parts + 1 bookmarks tab
-    val initialPage = initialBiblePartId.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
-    val pagerState = rememberPagerState(initialPage = initialPage) { totalPages }
-    val coroutineScope = rememberCoroutineScope()
+    var page by rememberSaveable { mutableIntStateOf(initialBiblePartId.coerceIn(0, parts.size)) }
+    var lastPart by rememberSaveable { mutableIntStateOf(if (page < parts.size) page else 0) }
+    var lastPage by remember { mutableStateOf<LastPage?>(null) }
 
-    LaunchedEffect(pagerState.currentPage) {
-        onPageChanged(pagerState.currentPage)
-    }
+    LaunchedEffect(page) { onPageChanged(page) }
 
     LaunchedEffect(Unit) {
-        // Reload the last page
-        val lastPageStr = withContext(Dispatchers.IO) {
-            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            prefs.getString(SettingsActivity.KEY_BIBLE_LAST_PAGE, null)
-        }
-        if (lastPageStr == null) {
-            return@LaunchedEffect
-        }
-
-        // Extract the book ref and chapter, if possible
-        val lastUri = lastPageStr.toUri()
-        val path = lastUri.path
-        if (path == null || !path.startsWith("/bible/")) {
-            return@LaunchedEffect
-        }
-
-        val chunks = path.split("/")
-        if (chunks.size != 4) {
-            return@LaunchedEffect
-        }
-
-        val bookRef = chunks[2]
-        val bookEntry = bibleBookList.findBookEntry(bookRef)
-        if (bookEntry == null) {
-            return@LaunchedEffect
-        }
-
-        val bookName = bookEntry.shortBookName
-        val chapterRef = chunks[3]
-        val chapterObj = bookEntry.chapters?.find { it.chapterRef.equals(chapterRef, ignoreCase = true) }
-        if (chapterObj == null) {
-            return@LaunchedEffect
-        }
-
-        // Generate snackbar
-        val chapterName = chapterObj.chapterName ?: "Chapitre $chapterRef"
-        val result = snackbarHostState.showSnackbar(
-            message = "Reprendre à $bookName, $chapterName",
-            actionLabel = "Reprendre",
-            withDismissAction = true,
-            duration = SnackbarDuration.Indefinite
-        )
-        if (result == SnackbarResult.ActionPerformed) {
-            onItemClick(lastPageStr)
+        lastPage = withContext(Dispatchers.IO) {
+            val link = PreferenceManager.getDefaultSharedPreferences(context).getString(SettingsActivity.KEY_BIBLE_LAST_PAGE, null)
+            findLastPage(bibleBookList, link)
         }
     }
 
-    val isDark = isSystemInDarkTheme()
-
-    val tabContainerColor = if (isDark) {
-        colorResource(R.color.dark_aelf_primary_dark)
-    } else {
-        colorResource(R.color.light_aelf_accent)
-    }
-    val tabContentColor = if (isDark) {
-        colorResource(R.color.dark_aelf_accent)
-    } else {
-        colorResource(R.color.light_aelf_lecture_background)
-    }
-    val tabIndicatorColor = if (isDark) {
-        colorResource(R.color.dark_aelf_accent)
-    } else {
-        Color.White
-    }
-
-    val backgroundColor = if (isDark) {
-        colorResource(R.color.dark_aelf_lecture_background)
-    } else {
-        colorResource(R.color.light_aelf_lecture_background)
-    }
-
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(backgroundColor)
+            .background(Aelf.colors.background)
+            .statusBarsPadding()
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            if (parts.isNotEmpty()) {
-                BibleTabRow(
-                    selectedTabIndex = pagerState.currentPage,
-                    parts = parts,
-                    onTabSelected = { index ->
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(index)
-                        }
-                    },
-                    containerColor = tabContainerColor,
-                    contentColor = tabContentColor,
-                    indicatorColor = tabIndicatorColor
-                )
-
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                ) { page ->
-                    if (page < parts.size) {
-                        val part = parts[page]
-                        BibleBookGrid(
-                            part = part,
-                            biblePartId = page
-                        )
-                    } else {
-                        BibleBookmarksScreen(
-                            onItemClick = onItemClick
-                        )
-                    }
-                }
+        if (page == parts.size) {
+            BackHandler { page = lastPart }
+            Row(Modifier.padding(start = 10.dp, end = 24.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                RoundIconButton(Huge.Back, "Retour", { page = lastPart })
+                Text("Mes signets", style = AelfType.reading, color = Aelf.colors.ink, modifier = Modifier.padding(start = 6.dp).semantics { heading() })
             }
-        }
-
-        val accentColor = if (isDark) {
-            colorResource(R.color.dark_aelf_accent)
+            BibleBookmarksScreen(onItemClick = onItemClick)
         } else {
-            colorResource(R.color.light_aelf_accent)
-        }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-        ) { data ->
-            Snackbar(
-                snackbarData = data,
-                actionColor = accentColor
-            )
+            BibleBooks(parts, page, lastPage, {
+                lastPart = page
+                page = it
+            }, onSearch, onItemClick)
         }
     }
 }
 
-private data class TabMetrics(
-    val fontSize: TextUnit,
-    val weights: List<Float>
-)
+private data class LastPage(val title: String, val link: String)
+
+private fun findLastPage(bibleBookList: BibleBookList, link: String?): LastPage? {
+    // Extract the book ref and chapter, if possible
+    val chunks = link?.toUri()?.path?.split("/") ?: return null
+    if (chunks.size != 4 || chunks[1] != "bible" || bibleBookList.findBookEntry(chunks[2]) == null) {
+        return null
+    }
+    return LastPage(Readings.chapterTitle(chunks[2], chunks[3]), link)
+}
 
 @Composable
-private fun BibleTabRow(
-    selectedTabIndex: Int,
+private fun BibleBooks(
     parts: List<BiblePart>,
-    onTabSelected: (Int) -> Unit,
-    containerColor: Color,
-    contentColor: Color,
-    indicatorColor: Color,
-    modifier: Modifier = Modifier
+    page: Int,
+    lastPage: LastPage?,
+    onPage: (Int) -> Unit,
+    onSearch: () -> Unit,
+    onItemClick: (String) -> Unit
 ) {
-    require(parts.size == 3) { "BibleTabRow expects exactly 3 Bible parts" }
-
-    val part0 = parts[0]
-    val part1 = parts[1]
-    val part2 = parts[2]
-
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(containerColor)
-    ) {
-        val density = LocalDensity.current
-        val textMeasurer = rememberTextMeasurer()
-        val totalWidthPx = with(density) { this@BoxWithConstraints.maxWidth.toPx() }
-
-        val iconTabWidthDp = 48.dp
-        val iconTabWidthPx = with(density) { iconTabWidthDp.toPx() }
-
-        val metrics = remember(
-            part0.name, part1.name, part2.name, totalWidthPx, iconTabWidthPx, density
+    val colors = Aelf.colors
+    val entries = parts[page].bibleBookEntries
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 620.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 40.dp)
         ) {
-            val availableForTextPx = (totalWidthPx - iconTabWidthPx).coerceAtLeast(100f)
-            if (availableForTextPx <= 0f) {
-                TabMetrics(11.sp, listOf(1f / 3f, 1f / 3f, 1f / 3f))
-            } else {
-                val targetFontSizeSp = 12f
-                val minFontSizeSp = 7f
-                val minPaddingPx = density.run { 4.dp.toPx() }
-
-                var chosenFontSizeSp = targetFontSizeSp
-                var weights = listOf(1f / 3f, 1f / 3f, 1f / 3f)
-
-                var currentSp = targetFontSizeSp
-                while (currentSp >= minFontSizeSp) {
-                    val style = TextStyle(
-                        fontSize = currentSp.sp,
-                        fontWeight = FontWeight.Normal
-                    )
-
-                    val w0 = textMeasurer.measure(part0.name, style = style).size.width.toFloat()
-                    val w1 = textMeasurer.measure(part1.name, style = style).size.width.toFloat()
-                    val w2 = textMeasurer.measure(part2.name, style = style).size.width.toFloat()
-
-                    val maxOuterPx = maxOf(w0, w2)
-                    val minRequiredPx = 2 * maxOuterPx + w1 + 3 * minPaddingPx
-
-                    if (minRequiredPx <= availableForTextPx || currentSp <= minFontSizeSp) {
-                        chosenFontSizeSp = currentSp
-                        val extraSpacePx = (availableForTextPx - w1 - 2 * maxOuterPx) / 3f
-                        val outerPx = maxOuterPx + extraSpacePx
-                        val middlePx = availableForTextPx - 2 * outerPx
-
-                        weights = listOf(
-                            outerPx / totalWidthPx,
-                            middlePx / totalWidthPx,
-                            outerPx / totalWidthPx
-                        )
-                        break
+            item(key = "title") {
+                Text("Bible", style = AelfType.screenTitle, color = colors.ink, modifier = Modifier.semantics { heading() })
+                SearchButton(onSearch)
+            }
+            item(key = "parts") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val tiles = parts.map { it.name to partIcon(it.partRef) } + ("Mes signets" to Huge.Bookmark)
+                    tiles.withIndex().chunked(2).forEach { row ->
+                        TileRow {
+                            row.forEach { (index, tile) ->
+                                Tile(tile.second, tile.first, { onPage(index) }, Modifier.weight(1f).fillMaxHeight(), isSelected = index == page)
+                            }
+                        }
                     }
-
-                    currentSp -= 0.5f
                 }
-
-                TabMetrics(chosenFontSizeSp.sp, weights)
             }
-        }
-
-        val calculatedFontSize = metrics.fontSize
-        val textWeights = metrics.weights
-
-        val w0Dp = this@BoxWithConstraints.maxWidth * textWeights[0]
-        val w1Dp = this@BoxWithConstraints.maxWidth * textWeights[1]
-        val w2Dp = this@BoxWithConstraints.maxWidth * textWeights[2]
-        val iconDp = iconTabWidthDp
-
-        val tabLeftsDp = listOf(0.dp, w0Dp, w0Dp + w1Dp, w0Dp + w1Dp + w2Dp)
-        val tabWidthsDp = listOf(w0Dp, w1Dp, w2Dp, iconDp)
-
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Tab(
-                    selected = selectedTabIndex == 0,
-                    onClick = { onTabSelected(0) },
-                    modifier = Modifier.width(w0Dp),
-                    selectedContentColor = contentColor,
-                    unselectedContentColor = contentColor.copy(alpha = 0.7f),
-                    text = {
-                        Text(
-                            text = part0.name,
-                            fontSize = calculatedFontSize,
-                            fontWeight = FontWeight.Normal,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                )
-                Tab(
-                    selected = selectedTabIndex == 1,
-                    onClick = { onTabSelected(1) },
-                    modifier = Modifier.width(w1Dp),
-                    selectedContentColor = contentColor,
-                    unselectedContentColor = contentColor.copy(alpha = 0.7f),
-                    text = {
-                        Text(
-                            text = part1.name,
-                            fontSize = calculatedFontSize,
-                            fontWeight = FontWeight.Normal,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                )
-                Tab(
-                    selected = selectedTabIndex == 2,
-                    onClick = { onTabSelected(2) },
-                    modifier = Modifier.width(w2Dp),
-                    selectedContentColor = contentColor,
-                    unselectedContentColor = contentColor.copy(alpha = 0.7f),
-                    text = {
-                        Text(
-                            text = part2.name,
-                            fontSize = calculatedFontSize,
-                            fontWeight = FontWeight.Normal,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                )
-                Tab(
-                    selected = selectedTabIndex == 3,
-                    onClick = { onTabSelected(3) },
-                    modifier = Modifier.width(iconDp),
-                    selectedContentColor = contentColor,
-                    unselectedContentColor = contentColor.copy(alpha = 0.7f),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.BookmarkBorder,
-                            contentDescription = "Signets",
-                            tint = if (selectedTabIndex == 3) contentColor else contentColor.copy(alpha = 0.7f)
-                        )
-                    }
-                )
+            if (lastPage != null) {
+                item(key = "last-page") { LastPageRow(lastPage, onItemClick) }
             }
-
-            val validIndex = selectedTabIndex.coerceIn(0, 3)
-            val indicatorLeft by animateDpAsState(
-                targetValue = tabLeftsDp[validIndex],
-                animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-                label = "tabIndicatorLeft"
-            )
-            val indicatorWidth by animateDpAsState(
-                targetValue = tabWidthsDp[validIndex],
-                animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-                label = "tabIndicatorWidth"
-            )
-
-            TabRowDefaults.SecondaryIndicator(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(x = indicatorLeft)
-                    .width(indicatorWidth),
-                color = indicatorColor,
-                height = 2.dp
-            )
-        }
-    }
-}
-
-@Composable
-fun BibleBookGrid(
-    part: BiblePart,
-    biblePartId: Int,
-    modifier: Modifier = Modifier
-) {
-    val lecturesActivity = LocalActivity.current as? LecturesActivity
-
-    val configuration = LocalConfiguration.current
-    val isTablet = configuration.smallestScreenWidthDp >= 600
-    val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val spanCount = (if (isTablet) 2 else 1) * (if (isLandscape) 2 else 1)
-
-    val entries = part.bibleBookEntries
-    val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val isDark = isSystemInDarkTheme()
-
-    val accentColor = if (isDark) {
-        colorResource(R.color.dark_aelf_accent)
-    } else {
-        colorResource(R.color.light_aelf_accent)
-    }
-
-    val textColor = if (isDark) {
-        colorResource(R.color.dark_aelf_lecture_text)
-    } else {
-        colorResource(R.color.light_aelf_lecture_text)
-    }
-
-    val dividerColor = if (isDark) {
-        Color(0xFF3B3C42)
-    } else {
-        colorResource(R.color.light_aelf_lecture_background_darker)
-    }
-
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(spanCount),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 0.dp,
-            end = 0.dp,
-            bottom = 40.dp + navBarPadding
-        )
-    ) {
-        items(
-            count = entries.size,
-            span = { index ->
+            items(count = entries.size, key = { "$page/$it" }) { index ->
                 val entry = entries[index]
                 if (entry.type == BibleBookEntryType.SECTION) {
-                    GridItemSpan(spanCount)
+                    Text(
+                        entry.entryName,
+                        style = AelfType.section,
+                        color = colors.ink,
+                        modifier = Modifier
+                            .padding(top = 30.dp, bottom = 12.dp)
+                            .semantics { heading() }
+                    )
                 } else {
-                    GridItemSpan(1)
+                    BibleBook(
+                        entry,
+                        isFirst = index == 0 || entries[index - 1].type == BibleBookEntryType.SECTION,
+                        isLast = index == entries.lastIndex || entries[index + 1].type == BibleBookEntryType.SECTION,
+                        modifier = if (index == 0) Modifier.padding(top = 24.dp) else Modifier,
+                        onClick = { onItemClick("https://www.aelf.org/bible/${entry.bookRef}/${entry.chapterRef}") }
+                    )
                 }
-            }
-        ) { index ->
-            val entry = entries[index]
-            if (entry.type == BibleBookEntryType.SECTION) {
-                BibleSectionItem(
-                    title = entry.entryName,
-                    accentColor = accentColor
-                )
-            } else {
-                BibleBookItem(
-                    title = entry.entryName,
-                    textColor = textColor,
-                    dividerColor = dividerColor,
-                    onClick = {
-                        val uri = "https://www.aelf.org/bible/${entry.bookRef}/${entry.chapterRef}".toUri()
-                        val intent = Intent(Intent.ACTION_VIEW, uri)
-                        lecturesActivity?.onIntent(intent)
-                    }
-                )
             }
         }
     }
 }
 
+/** Looks like a field: the search itself has its own screen */
 @Composable
-fun BibleSectionItem(
-    title: String,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
+private fun SearchButton(onSearch: () -> Unit) {
+    val colors = Aelf.colors
+    Row(
+        Modifier
+            .padding(top = 16.dp, bottom = 16.dp)
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .defaultMinSize(minHeight = 48.dp),
-        contentAlignment = Alignment.BottomStart
+            .clip(SmallCardShape)
+            .background(colors.surfaceSoft)
+            .clickable(role = Role.Button, onClick = onSearch)
+            .defaultMinSize(minHeight = 52.dp)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = title,
-            color = accentColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)
-        )
+        Icon(Huge.Search, null, tint = colors.inkSoft, modifier = Modifier.size(20.dp))
+        Text("Un mot, ou une référence : Jn 3, 16", style = AelfType.body, color = colors.inkSoft)
     }
 }
 
 @Composable
-fun BibleBookItem(
-    title: String,
-    textColor: Color,
-    dividerColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun LastPageRow(lastPage: LastPage, onItemClick: (String) -> Unit) {
+    val colors = Aelf.colors
+    Row(
+        Modifier
+            .padding(top = 10.dp)
+            .fillMaxWidth()
+            .clip(SmallCardShape)
+            .background(colors.surface)
+            .clickable(role = Role.Button) { onItemClick(lastPage.link) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(Huge.Refresh, null, tint = colors.accent, modifier = Modifier.size(22.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Reprendre là où tu t’es arrêté", style = AelfType.small, color = colors.inkSoft)
+            Text(lastPage.title, style = AelfType.label, color = colors.ink)
+        }
+        Icon(Huge.Right, null, tint = colors.inkSoft, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** The books of a section are in the same card */
+@Composable
+private fun BibleBook(entry: BibleBookEntry, isFirst: Boolean, isLast: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = Aelf.colors
+    val top = if (isFirst) 20.dp else 0.dp
+    val bottom = if (isLast) 20.dp else 0.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .defaultMinSize(minHeight = 72.dp)
-            .clickable(onClick = onClick),
-        verticalArrangement = Arrangement.Center
+            .clip(RoundedCornerShape(top, top, bottom, bottom))
+            .background(colors.surface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .defaultMinSize(minHeight = 54.dp)
+                .padding(vertical = 12.dp),
             contentAlignment = Alignment.CenterStart
         ) {
-            Text(
-                text = title,
-                color = textColor,
-                fontSize = 16.sp,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
-            )
+            Text(entry.entryName, style = AelfType.cardTitle.copy(fontWeight = FontWeight.Normal), color = colors.ink)
         }
-        HorizontalDivider(
-            color = dividerColor,
-            thickness = 1.dp
-        )
+        if (!isLast) {
+            HorizontalDivider(color = colors.line, thickness = 1.dp)
+        }
     }
 }
 
 @Preview(showBackground = true, device = "id:pixel_8")
 @Composable
 private fun BibleMenuScreenPreview() {
-    BibleMenuScreen()
+    AelfTheme { BibleMenuScreen() }
 }

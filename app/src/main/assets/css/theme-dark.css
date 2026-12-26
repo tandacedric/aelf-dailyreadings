@@ -1,72 +1,8 @@
-/* General theme */
-
-body {
-    background-color: #1d1e23;
-    color: #f8f7fa;
-}
-
-font[color='#cc0000'], font[color='#ff0000'], font[color='#CC0000'], font[color='#FF0000'] {
-    color: #f9787e;
-}
-font[color='#000000'] {
-    color: #f8f7fa;
-}
-
-::selection {
-   background: rgba(239,233,222,.3);
-}
-
-/* Navigation button */
-
-.app-office-navigation a {
-    color: #f8f7fa;
-    border-color: #f8f7fa;
-}
-
-.app-office-navigation a:active, .app-office-navigation a.active {
-    color: #f8f7fa;
-    background-color: #1d1e23;
-}
-
-/* Verse styling with optional line-wrap support */
-
-.verse {
-    color: #f9787e;
-}
-
-/* Mark currently selected verse */
-
-.line:focus {
-    border-left-color: #f9787e;
-}
-
-/* Antiennes */
-
-.antienne-title {
-   color: #f9787e;
-}
-
-/* Highlight search keyword */
-
-mark {
-    color: #f8f7fa;
-}
-
-/* Highlight reference verse */
-
-.highlight {
-    background-color: #f9787e33;
-}
+/* Colors of the bookmarks. Keep in sync with BibleBookmarkColor.kt. The other colors are in Palette.kt */
 
 :root {
     --aelf-bookmark-bg: #4A4119;
     --aelf-bookmark-bg-rgb: 74, 65, 25;
-}
-
-/* Bookmark / Highlight styling */
-mark.aelf-bookmark {
-    background-color: var(--aelf-bookmark-bg);
-    color: #F8F7FA;
 }
 
 mark.aelf-bookmark.aelf-bm-yellow {
@@ -74,22 +10,22 @@ mark.aelf-bookmark.aelf-bm-yellow {
     --aelf-bookmark-bg-rgb: 74, 65, 25;
 }
 mark.aelf-bookmark.aelf-bm-green {
-    background-color: #1D422A;
-    --aelf-bookmark-bg-rgb: 29, 66, 42;
+    background-color: #2B4330;
+    --aelf-bookmark-bg-rgb: 43, 67, 48;
 }
 mark.aelf-bookmark.aelf-bm-blue {
-    background-color: #1C3954;
-    --aelf-bookmark-bg-rgb: 28, 57, 84;
+    background-color: #253E52;
+    --aelf-bookmark-bg-rgb: 37, 62, 82;
 }
 mark.aelf-bookmark.aelf-bm-pink {
-    background-color: #4D2236;
-    --aelf-bookmark-bg-rgb: 77, 34, 54;
+    background-color: #4A2C39;
+    --aelf-bookmark-bg-rgb: 74, 44, 57;
 }
 mark.aelf-bookmark.aelf-bm-purple {
-    background-color: #362652;
-    --aelf-bookmark-bg-rgb: 54, 38, 82;
+    background-color: #3A2F4F;
+    --aelf-bookmark-bg-rgb: 58, 47, 79;
 }
 mark.aelf-bookmark.aelf-bm-orange {
-    background-color: #4F2D1A;
-    --aelf-bookmark-bg-rgb: 79, 45, 26;
+    background-color: #4B3323;
+    --aelf-bookmark-bg-rgb: 75, 51, 35;
 }

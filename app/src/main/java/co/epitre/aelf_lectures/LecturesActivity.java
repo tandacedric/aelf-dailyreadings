@@ -1,6 +1,5 @@
 package co.epitre.aelf_lectures;
 
-import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -8,32 +7,24 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
-import android.content.res.Configuration;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.Display;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
-import android.view.Surface;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.ActionBarDrawerToggle;
-import androidx.appcompat.widget.Toolbar;
-import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.annotation.Nullable;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.ViewGroupCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentTransaction;
-
-import com.google.android.material.navigation.NavigationView;
 
 import java.io.File;
 import java.util.Objects;
@@ -43,32 +34,59 @@ import co.epitre.aelf_lectures.base.BaseActivity;
 import co.epitre.aelf_lectures.base.DialogsKt;
 import co.epitre.aelf_lectures.base.SectionFragment;
 import co.epitre.aelf_lectures.bible.SectionBibleFragment;
+import co.epitre.aelf_lectures.home.HomeFragment;
+import co.epitre.aelf_lectures.home.Meditation;
 import co.epitre.aelf_lectures.lectures.SectionLecturesFragment;
-import co.epitre.aelf_lectures.lectures.data.OfficeTypes;
+import co.epitre.aelf_lectures.library.Library;
+import co.epitre.aelf_lectures.library.LibraryFragment;
+import co.epitre.aelf_lectures.mood.MoodFragment;
+import co.epitre.aelf_lectures.pray.PrayFragment;
+import co.epitre.aelf_lectures.notes.NoteFragment;
+import co.epitre.aelf_lectures.notes.Notes;
+import co.epitre.aelf_lectures.notes.NotesFragment;
+import co.epitre.aelf_lectures.reminders.GospelQuestion;
+import co.epitre.aelf_lectures.reminders.ReminderNotifier;
+import co.epitre.aelf_lectures.reminders.Reminders;
+import co.epitre.aelf_lectures.reminders.RemindersFragment;
 import co.epitre.aelf_lectures.settings.SettingsActivity;
+import co.epitre.aelf_lectures.shell.Links;
+import co.epitre.aelf_lectures.shell.NavTab;
+import co.epitre.aelf_lectures.shell.Shell;
+import co.epitre.aelf_lectures.shell.ShellBarKt;
+import co.epitre.aelf_lectures.speech.Speech;
+import co.epitre.aelf_lectures.speech.VoiceFragment;
 import co.epitre.aelf_lectures.sync.SyncManager;
+import co.epitre.aelf_lectures.ui.Appearance;
+import co.epitre.aelf_lectures.ui.AppearanceFragment;
+import co.epitre.aelf_lectures.ui.DayAccent;
 
 public class LecturesActivity extends BaseActivity implements
-        NavigationView.OnNavigationItemSelectedListener,
         AccessibilityManager.AccessibilityStateChangeListener {
 
     public static final String TAG = "AELFLecturesActivity";
+
+    /**
+     * Intent extras: start listening as soon as the text is loaded, reminder which opened the application
+     */
+    public static final String EXTRA_LISTEN = "co.epitre.aelf_lectures.LISTEN";
+    public static final String EXTRA_REMINDER_ID = "co.epitre.aelf_lectures.REMINDER_ID";
+
+    /**
+     * After this time away, start again from the home page: this is probably another day
+     */
+    private static final long MAX_PAUSE_MINUTES = 60;
 
     /**
      * Global managers / resources
      */
 
     // action bar
-    protected ActionBar actionBar;
 
     /**
      * Navigation
      */
 
-    private Toolbar toolbar;
-    private NavigationView drawerView;
-    private DrawerLayout drawerLayout;
-    private ActionBarDrawerToggle drawerToggle;
+    private Shell shell;
 
     /**
      * Accessibility
@@ -109,10 +127,12 @@ public class LecturesActivity extends BaseActivity implements
             editor.putInt(SettingsActivity.KEY_APP_VERSION, currentVersion);
             editor.putInt(SettingsActivity.KEY_APP_PREVIOUS_VERSION, savedVersion);
 
-            // Major/minor changelog: new installs or upgrades from <= breakpoint show the major
-            // (feature) changelog; upgrades from > breakpoint show the minor changelog.
+            // Major/minor changelog: upgrades from <= breakpoint show the major (feature) changelog;
+            // upgrades from > breakpoint show the minor changelog. Nothing is "new" for new installs.
             int majorBreakpoint = getResources().getInteger(R.integer.changelog_major_breakpoint);
-            if (savedVersion <= majorBreakpoint) {
+            if (savedVersion < 0) {
+                Log.i(TAG, "New install");
+            } else if (savedVersion <= majorBreakpoint) {
                 DialogsKt.displayMajorWhatsNewDialog(this);
             } else {
                 DialogsKt.displayMinorWhatsNewDialog(this);
@@ -157,69 +177,56 @@ public class LecturesActivity extends BaseActivity implements
         editor.apply();
         // ---- end upgrade
 
+        // Load what is needed by the screens
+        DayAccent.load(this);
+        Library.INSTANCE.load(this);
+        Meditation.load(this);
+        Notes.load(this);
+        Reminders.INSTANCE.load(this);
+        GospelQuestion.load(this);
+
         // some UI. Most UI init are done in the prev async task
+        shell = new Shell(this);
         setContentView(R.layout.activity_lectures);
 
-        // prevent phone sleep
-        findViewById(android.R.id.content).setKeepScreenOn(true);
+        // Bottom bars
+        ComposeView shellBar = findViewById(R.id.shell_bar);
+        ShellBarKt.showShellBar(shellBar, this);
 
-        // Action bar
-        toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-        actionBar = getSupportActionBar();
-        assert actionBar != null;
-        actionBar.setDisplayShowTitleEnabled(true);
-        actionBar.setDisplayHomeAsUpEnabled(true);
+        setupInsets();
 
-        // Navigation drawer
-        drawerLayout = findViewById(R.id.drawer_layout);
-        drawerView = findViewById(R.id.drawer_navigation_view);
-        drawerView.setNavigationItemSelectedListener(this);
-        drawerToggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.drawer_open, R.string.drawer_close);
-        drawerToggle.syncState();
-        drawerLayout.addDrawerListener(drawerToggle);
-
-        // Open drawer on toolbar title click for easier migration / discovery
-        toolbar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (drawerLayout.isDrawerOpen(drawerView)) {
-                    drawerLayout.closeDrawers();
-                } else {
-                    drawerLayout.openDrawer(drawerView);
-                }
-            }
-        });
-
-        // Add some padding at the bottom of the drawer and content to account for the navigation bar
-        drawerView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-            @Override
-            @NonNull
-            public WindowInsets onApplyWindowInsets(@NonNull View view, @NonNull WindowInsets windowInsets) {
-                View navigationMenuView = findViewById(com.google.android.material.R.id.design_navigation_view);
-                navigationMenuView.setPaddingRelative(0, 0, 0, windowInsets.getSystemWindowInsetBottom());
-                return windowInsets.consumeSystemWindowInsets();
-            }
-        });
-
-        // Task switcher color
-        Bitmap appIcon = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher);
-        String appName = getString(R.string.app_name);
-        int appColor = getResources().getColor(R.color.dark_aelf_primary_dark);
-        ActivityManager.TaskDescription taskDescription = new ActivityManager.TaskDescription(appName, appIcon, appColor);
-        setTaskDescription(taskDescription);
-
-        // Route the application
-        if (savedInstanceState != null) {
-            // Nothing to do
-        } else if (handleIntent(getIntent())) {
-            // Called from a search or link
-        } else {
-            setSection(new SectionLecturesFragment());
+        // Route the application. The home page is always at the bottom of the back stack.
+        if (savedInstanceState == null) {
+            getSupportFragmentManager()
+                    .beginTransaction()
+                    .setReorderingAllowed(true)
+                    .replace(R.id.section_container, new HomeFragment())
+                    .commitNow();
+            handleIntent(getIntent());
         }
+    }
 
-        // Setup the (full) screen
-        prepare_fullscreen();
+    // The sections take care of the top of the screen and the bottom bars of its bottom. There may
+    // also be something on the sides in landscape.
+    private void setupInsets() {
+        View root = findViewById(R.id.root);
+        ViewGroupCompat.installCompatInsetsDispatch(root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(insets.left, 0, insets.right, 0);
+            return windowInsets.inset(insets.left, 0, insets.right, 0);
+        });
+    }
+
+    // Everything on the screen follows by itself, except the window
+    @Override
+    protected void onAppearanceChanged() {
+        getTheme().applyStyle(Appearance.paletteStyle(getNightMode()), true);
+        getWindow().setBackgroundDrawable(new ColorDrawable(Appearance.backgroundColor(getNightMode())));
+    }
+
+    public Shell getShell() {
+        return shell;
     }
 
     @Override
@@ -235,24 +242,9 @@ public class LecturesActivity extends BaseActivity implements
     }
 
     @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-
-        if (hasFocus) {
-            prepare_fullscreen();
-        }
-    }
-
-    @Override
     protected void onStop() {
         super.onStop();
         lastStopRecord();
-    }
-
-    public void setHomeButtonEnabled(boolean enabled, View.OnClickListener onToolbarNavigationClickListener) {
-        drawerToggle.setDrawerIndicatorEnabled(!enabled);
-        drawerToggle.setToolbarNavigationClickListener(onToolbarNavigationClickListener);
-        drawerToggle.syncState();
     }
 
     @Override
@@ -269,9 +261,17 @@ public class LecturesActivity extends BaseActivity implements
     private boolean handleIntent(Intent intent) {
         Uri uri = intent.getData();
 
+        // Coming from a notification: it did its job
+        int reminderId = intent.getIntExtra(EXTRA_REMINDER_ID, -1);
+        if (reminderId >= 0) {
+            ReminderNotifier.INSTANCE.cancel(this, reminderId);
+        }
+
         // Finally, load inner fragment
         if (uri != null) {
-            onLink(uri);
+            // Do not start to speak when going back to the application from the recent applications
+            boolean isFromHistory = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+            onLink(uri, intent.getBooleanExtra(EXTRA_LISTEN, false) && !isFromHistory);
         } else if(Intent.ACTION_SEARCH.equals(intent.getAction())) {
             onSearch();
         } else {
@@ -284,67 +284,69 @@ public class LecturesActivity extends BaseActivity implements
         return true;
     }
 
+    @Nullable
     private SectionFragment getCurrentSectionFragment() {
         return (SectionFragment) getSupportFragmentManager().findFragmentById(R.id.section_container);
     }
 
     private void setSection(SectionFragment fragment) {
-        FragmentManager fragmentManager = getSupportFragmentManager();
-        FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
-        fragmentTransaction.replace(R.id.section_container, fragment);
-        if (getCurrentSectionFragment() != null) {
-            fragmentTransaction.addToBackStack(null);
+        getSupportFragmentManager()
+                .beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.section_container, fragment)
+                .addToBackStack(null)
+                .commit();
+    }
+
+    private void setSection(SectionFragment fragment, Uri uri, boolean listen) {
+        Bundle args = new Bundle();
+        args.putString(SectionFragment.ARG_URI, uri.toString());
+        args.putBoolean(SectionFragment.ARG_LISTEN, listen);
+        fragment.setArguments(args);
+        setSection(fragment);
+    }
+
+    private void openNote(String id, String start) {
+        try {
+            setSection(NoteFragment.newInstance(Long.parseLong(id), start));
+        } catch (NumberFormatException e) {
+            openTab(NavTab.NOTES);
         }
-        fragmentTransaction.commit();
     }
 
-    protected int get_status_bar_height() {
-        // Get status bar height
-        int resourceId = getResources().getIdentifier("status_bar_height", "dimen", "android");
-        int statusBarHeight = 0;
-        if (resourceId > 0) {
-            statusBarHeight = getResources().getDimensionPixelSize(resourceId);
+    private void goHome() {
+        getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+    }
+
+    /**
+     * Main sections do not pile up: going back from any of them leads to the home page
+     */
+    public void openTab(NavTab tab) {
+        goHome();
+        switch (tab) {
+            case PRAY:
+                setSection(new PrayFragment());
+                break;
+            case BIBLE:
+                setSection(new SectionBibleFragment(), Uri.parse(Links.BIBLE), false);
+                break;
+            case NOTES:
+                setSection(new NotesFragment());
+                break;
+            case LIBRARY:
+                setSection(new LibraryFragment());
+                break;
+            default:
+                break;
         }
-        return statusBarHeight;
     }
 
-    public void prepare_fullscreen() {
-        Window window = getWindow();
-
-        // Detect orientation
-        Display getOrient = getWindowManager().getDefaultDisplay();
-        boolean is_portrait = getOrient.getRotation() == Surface.ROTATION_0 || getOrient.getRotation() == Surface.ROTATION_180;
-
-        // Guess the device type
-        Configuration cfg = getResources().getConfiguration();
-        boolean is_tablet = cfg.smallestScreenWidthDp >= 600;
-
-        // Guess navigation bar location (bottom or side)
-        boolean has_bottom_navigation_bar = is_portrait || is_tablet;
-
-        // Build UI options
-        int uiOptions = 0;
-        uiOptions |= View.SYSTEM_UI_FLAG_LOW_PROFILE;
-        uiOptions |= View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-
-        window.addFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
-        toolbar.setPadding(0, get_status_bar_height(), 0, 0);
-
-        // Apply settings
-        View decorView = window.getDecorView();
-        decorView.setSystemUiVisibility(uiOptions);
-    }
-
-    @Override
-    public boolean isInMultiWindowMode() {
-        return super.isInMultiWindowMode();
-    }
-
-    @Override
-    public void onMultiWindowModeChanged(boolean isInMultiWindowMode) {
-        // Force fullscreen to false and refresh screen
-        super.onMultiWindowModeChanged(isInMultiWindowMode);
-        prepare_fullscreen();
+    public void shareText(String subject, String text) {
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TEXT, text);
+        intent.putExtra(Intent.EXTRA_SUBJECT, subject);
+        startActivity(Intent.createChooser(intent, getString(R.string.action_share)));
     }
 
     public boolean onSyncPref() {
@@ -379,65 +381,8 @@ public class LecturesActivity extends BaseActivity implements
     }
 
     public boolean onRefresh(String reason) {
-        return getCurrentSectionFragment().onRefresh(reason);
-    }
-
-    @Override
-    /** Drawer menu callback */
-    public boolean onNavigationItemSelected(@NonNull MenuItem item) {
-        // Schedule drawer close (this is async)
-        drawerLayout.closeDrawers();
-
-        // Fast path: if was already checked, do nothing more
-        if (item.isChecked()) {
-            return true;
-        }
-
-        // Mark item as checked / active
-        item.setChecked(true);
-
-        // Route menu item
-        OfficeTypes what = OfficeTypes.fromMenuId(item.getItemId());
-        Intent intent;
-        if (what != null) {
-            Uri uri = SectionLecturesFragment.buildUri(what);
-            intent = new Intent(Intent.ACTION_VIEW, uri);
-        } else if (item.getItemId() == R.id.nav_bible) {
-            intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.aelf.org/bible/home"));
-        } else {
-            // This is something else :)
-            return false; // Do not select item as we do not know what this is...
-        }
-
-        onNewIntent(intent);
-        return true;
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu; this adds items to the action bar
-        getMenuInflater().inflate(R.menu.toolbar_main, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (drawerToggle.onOptionsItemSelected(item)) {
-            return true;
-        }
-
-        int itemId = item.getItemId();
-
-        if (itemId == R.id.action_about) {
-            DialogsKt.displayAboutDialog(this);
-            return true;
-        } else if (itemId == R.id.action_sync_settings) {
-            return onSyncPref();
-        } else if (itemId == R.id.action_sync_do) {
-            return onSyncDo();
-        } else {
-            return super.onOptionsItemSelected(item);
-        }
+        SectionFragment section = getCurrentSectionFragment();
+        return section != null && section.onRefresh(reason);
     }
 
     @Override
@@ -450,7 +395,7 @@ public class LecturesActivity extends BaseActivity implements
         return false; // Fallback: consider event as not consumed
     }
 
-    private boolean onLink(Uri link) {
+    private boolean onLink(Uri link, boolean listen) {
         // Handle special URLs
         String scheme = link.getScheme();
         if (scheme == null) {
@@ -476,16 +421,37 @@ public class LecturesActivity extends BaseActivity implements
                     onRefresh("lectureLink");
                 } else if (path.equals("/action/apply-optimal-sync-settings")) {
                     onApplyOptimalSyncSettings();
+                } else if (path.equals("/home")) {
+                    goHome();
+                } else if (path.equals("/pray")) {
+                    openTab(NavTab.PRAY);
+                } else if (path.equals("/library")) {
+                    openTab(NavTab.LIBRARY);
+                } else if (path.equals("/notes")) {
+                    openTab(NavTab.NOTES);
+                } else if (path.startsWith("/notes/") && chunks.length == 3) {
+                    openNote(chunks[2], link.getQueryParameter("start"));
+                } else if (path.equals("/reminders")) {
+                    setSection(new RemindersFragment());
+                } else if (path.equals("/voice")) {
+                    setSection(new VoiceFragment());
+                } else if (path.equals("/appearance")) {
+                    setSection(new AppearanceFragment());
+                } else if (path.startsWith("/mood/") && chunks.length == 3) {
+                    setSection(MoodFragment.newInstance(chunks[2]));
                 }
             }
         } else if (host.equals("www.aelf.org")) {
             // Route to the appropriate fragment
             if (chunks.length >= 2 && (chunks[1].equals("bible") || chunks[1].equals("search"))) {
                 // Bible link
-                setSection(new SectionBibleFragment());
-            } else if (chunks.length == 1 || chunks.length >= 2) {
-                // Home page or Office link
-                setSection(new SectionLecturesFragment());
+                setSection(new SectionBibleFragment(), link, listen);
+            } else if (chunks.length >= 2) {
+                // Office link
+                setSection(new SectionLecturesFragment(), link, listen);
+            } else {
+                // Home page
+                goHome();
             }
         }
 
@@ -501,21 +467,8 @@ public class LecturesActivity extends BaseActivity implements
         return true;
     }
 
-    /*
-     * Phone configuration change
-     */
-
-    @Override
-    public void onConfigurationChanged(@NonNull Configuration newConfig) {
-        // Call parent (handles night mode)
-        super.onConfigurationChanged(newConfig);
-
-        // Update screen
-        prepare_fullscreen();
-    }
-
     //
-    // Last pause helpers (restart if paused for too long)
+    // Last pause helpers (back to the home page if paused for too long)
     //
 
     private void lastStopReset() {
@@ -539,15 +492,20 @@ public class LecturesActivity extends BaseActivity implements
             return;
         }
 
-        // If the app was paused for more than 30min --> restart (the most important state is saved as preferences)
         long pauseDurationMinutes = (currentTimeMillis - lastStopTimeMillis) / 1000 / 60;
-        if (pauseDurationMinutes > 60) {
-            Log.i(TAG, "onResume: The application has been paused for "+pauseDurationMinutes+" seconds. Restarting.");
-            Intent intent = new Intent(this, this.getClass());
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
-            lastStopReset();
-            startActivity(intent);
+        if (pauseDurationMinutes <= MAX_PAUSE_MINUTES || Speech.getState().isActive()) {
+            return;
         }
+
+        // The activity may have been started again to open a link: let it be handled first
+        findViewById(R.id.root).post(() -> {
+            if (!settings.contains(SettingsActivity.KEY_APP_SYNC_LAST_STOP) || getSupportFragmentManager().isStateSaved()) {
+                return;
+            }
+            Log.i(TAG, "The application has been paused for "+pauseDurationMinutes+" minutes. Going back to the home page.");
+            lastStopReset();
+            goHome();
+        });
     }
 
     //

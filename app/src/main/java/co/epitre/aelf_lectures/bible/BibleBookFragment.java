@@ -4,22 +4,18 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.widget.ListPopupWindow;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.viewpager.widget.ViewPager;
 
-import com.google.android.material.navigation.NavigationView;
-import com.google.android.material.tabs.TabLayout;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 import co.epitre.aelf_lectures.LecturesActivity;
@@ -28,8 +24,17 @@ import co.epitre.aelf_lectures.bible.data.bible.BibleBookChapter;
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookEntry;
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookList;
 import co.epitre.aelf_lectures.bible.data.bible.BiblePart;
+import co.epitre.aelf_lectures.components.ReadingFragment;
+import co.epitre.aelf_lectures.library.Background;
+import co.epitre.aelf_lectures.library.Readings;
+import co.epitre.aelf_lectures.shell.ReadingHeader;
+import co.epitre.aelf_lectures.shell.ReadingHost;
+import co.epitre.aelf_lectures.shell.ReadingPage;
+import co.epitre.aelf_lectures.speech.Speech;
+import co.epitre.aelf_lectures.speech.SpeechState;
+import co.epitre.aelf_lectures.speech.SpeechTrack;
 
-public class BibleBookFragment extends BibleFragment {
+public class BibleBookFragment extends BibleFragment implements ReadingHost, Speech.Listener {
     private final static String TAG = "BibleBookFragment";
 
     /**
@@ -46,10 +51,7 @@ public class BibleBookFragment extends BibleFragment {
     /**
      * Global Views
      */
-    protected ActionBar actionBar;
-    protected NavigationView drawerView;
     protected LecturesActivity activity;
-    protected Menu mMenu;
 
     /**
      * Pager
@@ -57,7 +59,8 @@ public class BibleBookFragment extends BibleFragment {
     private BibleBookEntry mBibleBookEntry;
     protected BibleChapterPagerAdapter mBibleChapterPagerAdapter;
     protected ViewPager mViewPager;
-    protected TabLayout mTabLayout;
+    private ReadingHeader mHeader;
+    private String followedKey = null;
 
     // FIXME: this is *very* ineficient
     public static BibleBookFragment newInstance(Uri uri) {
@@ -157,11 +160,6 @@ public class BibleBookFragment extends BibleFragment {
 
         // Load global views
         activity = (LecturesActivity) requireActivity();
-        actionBar = activity.getSupportActionBar();
-        drawerView = activity.findViewById(R.id.drawer_navigation_view);
-
-        // Option menu
-        setHasOptionsMenu(true);
 
         // Inflate the layout for this fragment
         View view = inflater.inflate(R.layout.fragment_section_bible_book, container, false);
@@ -192,28 +190,192 @@ public class BibleBookFragment extends BibleFragment {
             bibleChapterId = mBibleBookEntry.getChapterRefPosition();
         }
 
-        // Set section title
-        actionBar.setTitle(mBibleBookEntry.getBookName());
-
         // Setup the pager
         mBibleChapterPagerAdapter = new BibleChapterPagerAdapter(getChildFragmentManager(), mBibleBookEntry, bibleChapterId, query, reference, bookmark);
         mViewPager = view.findViewById(R.id.bible_chapter_pager);
         mViewPager.setAdapter(mBibleChapterPagerAdapter);
-        mTabLayout = view.findViewById(R.id.bible_chapter_layout);
-        mTabLayout.setTabIndicatorFullWidth(true);
-
-        // Setup the chapter selection menu IF there is more than one chapter
-        if (mBibleChapterPagerAdapter.getCount() > 1) {
-            mTabLayout.addOnTabSelectedListener(new ChapterSelectionListener());
-        }
 
         // Select requested chapter
         mViewPager.setCurrentItem(bibleChapterId);
 
-        // Populate the tabs
-        mTabLayout.setupWithViewPager(mViewPager);
+        // Setup the header: the title leads to the other chapters
+        mHeader = view.findViewById(R.id.reading_header);
+        mHeader.setOnBack(() -> activity.getOnBackPressedDispatcher().onBackPressed());
+        mHeader.setOnSearch(() -> {
+            Fragment parent = getParentFragment();
+            if (parent instanceof SectionBibleFragment) {
+                ((SectionBibleFragment) parent).onSearch("");
+            }
+        });
+        mHeader.setOnPage((position, variant) -> {
+            if (mViewPager != null) {
+                mViewPager.setCurrentItem(position);
+            }
+        });
+        List<ReadingPage> pages = new ArrayList<>();
+        for (BibleBookChapter chapter: mBibleBookEntry.getChapters()) {
+            pages.add(new ReadingPage(chapter.getChapterRef(), chapter.getChapterName(), Collections.emptyList(), 0));
+        }
+        mHeader.setPages(mBibleBookEntry.getBookName(), pages, true);
+        updateHeader();
+
+        // Keep the actions in sync with the displayed page
+        mViewPager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
+            @Override
+            public void onPageSelected(int position) {
+                updateReadingItem();
+                updateHeader();
+            }
+        });
 
         return view;
+    }
+
+    private void updateHeader() {
+        if (mHeader == null || mViewPager == null) {
+            return;
+        }
+        int position = mViewPager.getCurrentItem();
+        int count = mBibleChapterPagerAdapter.getCount();
+        String chapterRef = getChapterRef(position);
+        String bookName = mBibleBookEntry.getShortBookName();
+        if (bookName == null) {
+            bookName = mBibleBookEntry.getBookName();
+        }
+        if ("Ps".equals(mBibleBookEntry.getBookRef())) {
+            mHeader.show("Psaume " + chapterRef, "Livre des Psaumes", position);
+        } else if (count > 1) {
+            mHeader.show(bookName + " " + chapterRef, "Chapitre " + (position + 1) + " sur " + count, position);
+        } else {
+            mHeader.show(bookName, "Bible", position);
+        }
+    }
+
+    @Override
+    public void showNextPage() {
+        if (mViewPager != null) {
+            mViewPager.setCurrentItem(mViewPager.getCurrentItem() + 1);
+        }
+    }
+
+    /**
+     * Name of the chapter after this one, unless this is the last one
+     */
+    @Nullable
+    String getNextPageTitle(@NonNull String chapterRef) {
+        List<BibleBookChapter> chapters = mBibleBookEntry.getChapters();
+        for (int i = 0; i + 1 < chapters.size(); i++) {
+            if (chapters.get(i).getChapterRef().equals(chapterRef)) {
+                return chapters.get(i + 1).getChapterName();
+            }
+        }
+        return null;
+    }
+
+    //
+    // Reading
+    //
+
+    @Nullable
+    private String getChapterRef(int position) {
+        List<BibleBookChapter> chapters = mBibleBookEntry.getChapters();
+        return position < chapters.size() ? chapters.get(position).getChapterRef() : null;
+    }
+
+    private String getReadingKey(int position) {
+        return Readings.chapterKey(mBibleBookEntry.getBookRef(), String.valueOf(getChapterRef(position)));
+    }
+
+    private void updateReadingItem() {
+        if (mViewPager == null) {
+            return;
+        }
+
+        String bookRef = mBibleBookEntry.getBookRef();
+        String chapterRef = getChapterRef(mViewPager.getCurrentItem());
+        if (bookRef == null || chapterRef == null) {
+            return;
+        }
+
+        Background.load(() -> Readings.chapterItem(bookRef, chapterRef), item -> {
+            // The page may have changed in the meantime
+            if (mViewPager != null && chapterRef.equals(getChapterRef(mViewPager.getCurrentItem()))) {
+                activity.getShell().setReadingItem(this, item);
+            }
+        });
+    }
+
+    @Override
+    public void onDownloadAudio() {
+        if (mViewPager == null) {
+            return;
+        }
+        String bookRef = mBibleBookEntry.getBookRef();
+        String chapterRef = getChapterRef(mViewPager.getCurrentItem());
+        LecturesActivity activity = (LecturesActivity) requireActivity();
+        Background.load(
+                () -> Readings.chapterTrack(bookRef, String.valueOf(chapterRef)),
+                track -> activity.getShell().saveAudio(Collections.singletonList(track), "Bible " + track.getTitle())
+        );
+    }
+
+    @Override
+    public void onListen() {
+        if (mViewPager == null) {
+            return;
+        }
+
+        // Start from the current chapter, then go on with the next ones
+        String bookRef = mBibleBookEntry.getBookRef();
+        List<String> chapterRefs = new ArrayList<>();
+        for (BibleBookChapter chapter: mBibleBookEntry.getChapters()) {
+            chapterRefs.add(chapter.getChapterRef());
+        }
+        int position = mViewPager.getCurrentItem();
+        Context context = requireContext().getApplicationContext();
+        Background.load(() -> {
+            List<SpeechTrack> tracks = new ArrayList<>();
+            for (String chapterRef: chapterRefs) {
+                tracks.add(Readings.chapterTrack(bookRef, chapterRef));
+            }
+            return tracks;
+        }, tracks -> Speech.play(context, tracks, position));
+    }
+
+    // Turn the page along with the voice, unless the reader is looking at something else
+    @Override
+    public void onSpeechChanged(@NonNull SpeechState state) {
+        String key = state.getTrack() == null ? null : state.getTrack().getKey();
+        if (key == null || key.equals(followedKey)) {
+            followedKey = key;
+            return;
+        }
+
+        boolean wasFollowing = followedKey != null && mViewPager != null && followedKey.equals(getReadingKey(mViewPager.getCurrentItem()));
+        followedKey = key;
+        if (!wasFollowing) {
+            return;
+        }
+        for (int i = 0; i < mBibleChapterPagerAdapter.getCount(); i++) {
+            if (key.equals(getReadingKey(i))) {
+                mViewPager.setCurrentItem(i);
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void onCopyText() {
+        // The page only displays the chapter: use the full title to include the book
+        ReadingFragment.copyDisplayedText(requireContext(), getChildFragmentManager(), getTitle());
+    }
+
+    @Override
+    public void onShareText() {
+        Fragment parent = getParentFragment();
+        if (parent instanceof SectionBibleFragment) {
+            ((SectionBibleFragment) parent).onShare();
+        }
     }
 
     public BibleBookEntry getBibleBookEntry() {
@@ -291,53 +453,6 @@ public class BibleBookFragment extends BibleFragment {
         return BookTitle + " — " + ChapterTitle;
     }
 
-    private void showChapterSelectionMenu(View menuAnchor) {
-        Context ctx = getContext();
-        if (ctx == null || menuAnchor == null || mTabLayout == null) {
-            return;
-        }
-
-        // Build menu
-        final ListPopupWindow listPopupWindow = new ListPopupWindow(ctx);
-        listPopupWindow.setAnchorView(menuAnchor);
-        listPopupWindow.setDropDownGravity(Gravity.CENTER);
-        listPopupWindow.setHeight(ListPopupWindow.WRAP_CONTENT);
-        listPopupWindow.setWidth(menuAnchor.getWidth());
-        listPopupWindow.setAdapter(new ArrayAdapter(ctx,
-                android.R.layout.simple_list_item_1, mBibleBookEntry.getBook().getChapters()));
-
-        // Handle events
-        listPopupWindow.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                listPopupWindow.dismiss();
-                if (mViewPager != null) {
-                    mViewPager.setCurrentItem(position);
-                }
-            }
-        });
-
-        // Display menu
-        listPopupWindow.show();
-    }
-
-    private class ChapterSelectionListener implements TabLayout.OnTabSelectedListener {
-        @Override
-        public void onTabSelected(TabLayout.Tab tab) {
-            tab.setIcon(R.drawable.ic_drop_down);
-        }
-
-        @Override
-        public void onTabUnselected(TabLayout.Tab tab) {
-            tab.setIcon(null);
-        }
-
-        @Override
-        public void onTabReselected(TabLayout.Tab tab) {
-            showChapterSelectionMenu(tab.view);
-        }
-    }
-
     //
     // Lifecycle
     //
@@ -350,26 +465,16 @@ public class BibleBookFragment extends BibleFragment {
             return;
         }
 
-        // Enable "home" button to get back to the menu
-        if (getParentFragmentManager().getBackStackEntryCount() > 0) {
-            activity.setHomeButtonEnabled(true, v -> {
-                activity.getOnBackPressedDispatcher().onBackPressed();
-            });
-        } else {
-            activity.setHomeButtonEnabled(false, null);
-        }
+        activity.getShell().showReading(this);
+        updateReadingItem();
+        Speech.addListener(this);
     }
 
     @Override
     public void onStop() {
         super.onStop();
-
-        if (activity == null) {
-            return;
-        }
-
-        // Reset the home button state
-        activity.setHomeButtonEnabled(false, null);
+        Speech.removeListener(this);
+        followedKey = null;
     }
 
     @Override
@@ -377,6 +482,6 @@ public class BibleBookFragment extends BibleFragment {
         super.onDestroyView();
 
         mViewPager = null;
-        mTabLayout = null;
+        mHeader = null;
     }
 }

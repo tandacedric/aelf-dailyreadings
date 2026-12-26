@@ -48,7 +48,7 @@ public class BibleBookChapter {
         StringBuilder chapterStringBuilder = new StringBuilder();
 
         // Insert the title
-        chapterStringBuilder.append("<h3 role=\"paragraph\">");
+        chapterStringBuilder.append("<h3 role=\"paragraph\" id=\"reading-title\">");
         chapterStringBuilder.append(getChapterName());
         chapterStringBuilder.append("</h3>");
 
@@ -58,7 +58,7 @@ public class BibleBookChapter {
             String verseRef = bibleVerse.getRef();
             String verse = bibleVerse.getText();
 
-            verse = verse.replaceAll("[\\[\\]+*]*", "<span aria-hidden=\"true\">$0</span>");
+            verse = verse.replaceAll("[\\[\\]+*]+", "<span aria-hidden=\"true\">$0</span>");
 
             chapterStringBuilder.append("<span class=\"line\"");
             String effectiveVerseId = (verseRef != null && !verseRef.isEmpty()) ? verseRef : "0";

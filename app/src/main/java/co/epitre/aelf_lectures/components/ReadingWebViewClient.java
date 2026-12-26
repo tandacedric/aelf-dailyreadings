@@ -3,7 +3,6 @@ package co.epitre.aelf_lectures.components;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
 import android.widget.Toast;
-import android.content.res.Resources;
 import android.net.Uri;
 import android.util.Log;
 import android.webkit.WebView;
@@ -12,14 +11,24 @@ import android.webkit.WebViewClient;
 import androidx.annotation.NonNull;
 
 import co.epitre.aelf_lectures.LecturesActivity;
+import co.epitre.aelf_lectures.speech.Speech;
 
 public class ReadingWebViewClient extends WebViewClient {
     private static final String TAG = "ReadingWebViewClient";
 
     private WebView mWebView;
     private LecturesActivity mActivity;
+    private Runnable mOnPageLoaded;
 
-    public ReadingWebViewClient(@NonNull LecturesActivity activity, @NonNull WebView webView) {
+    // Touching a line while listening moves the voice there, see "speech.js"
+    private static final String SPEECH_URL = "aelf:speech/";
+
+    static final String NEXT_PAGE_URL = "aelf:next-page";
+    private final Runnable mOnNextPage;
+
+    public ReadingWebViewClient(@NonNull LecturesActivity activity, @NonNull WebView webView, @NonNull Runnable onPageLoaded, @NonNull Runnable onNextPage) {
+        mOnNextPage = onNextPage;
+        mOnPageLoaded = onPageLoaded;
         mWebView = webView;
         mActivity = activity;
     }
@@ -38,6 +47,16 @@ public class ReadingWebViewClient extends WebViewClient {
             url = "mailto:"+url.substring("mailto%C2%A0:%20".length());
         } else if (url.startsWith("aelf%C2%A0:%20")) {
             url = "aelf:"+url.substring("aelf%C2%A0:%20".length());
+        }
+
+        if (url.startsWith(SPEECH_URL)) {
+            Speech.jumpTo(Uri.decode(url.substring(SPEECH_URL.length())));
+            return true;
+        }
+
+        if (url.equals(NEXT_PAGE_URL)) {
+            mOnNextPage.run();
+            return true;
         }
 
         // Parse URL
@@ -74,18 +93,9 @@ public class ReadingWebViewClient extends WebViewClient {
         return true;
     }
 
-    // Inject margin at the bottom to account for the navigation bar
     @Override
     public void onPageFinished(WebView view, String url) {
         super.onPageFinished(mWebView, url);
-
-        Resources resources = mActivity.getResources();
-        int resourceId = resources.getIdentifier("navigation_bar_height", "dimen", "android");
-        int navigationBarHeight = 0;
-        if (resourceId > 0) {
-            navigationBarHeight = (int)(resources.getDimension(resourceId) / resources.getDisplayMetrics().density);
-        }
-
-        mWebView.loadUrl("javascript:(function(){document.body.style.marginBottom = '"+navigationBarHeight+"px';})()");
+        mOnPageLoaded.run();
     }
 }

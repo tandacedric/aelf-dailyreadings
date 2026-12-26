@@ -1,65 +1,37 @@
 <resources>
     <style name="AelfAppBaseThemeLight" parent="Theme.AppCompat.Light.NoActionBar">
-        <!-- Logo -->
-        <item name="drawableAelfLogo">@drawable/aelf_logo_light</item>
-
         <!-- Shell / Native theme colors -->
         <item name="colorAccent">@color/light_aelf_accent</item>
-        <item name="colorAccentDark">@color/light_aelf_accent_dark</item>
         <item name="colorPrimary">@color/white</item>
-        <item name="colorPrimaryDark">@color/light_aelf_primary_dark</item>
-        <item name="colorDrawerItemText">@color/light_aelf_primary_dark</item>
+        <item name="colorPrimaryDark">@color/light_aelf_window_background</item>
+        <item name="colorControlNormal">@color/light_aelf_lecture_text</item>
+        <item name="actionMenuTextColor">@color/light_aelf_lecture_text</item>
+        <item name="android:colorBackground">@color/light_aelf_window_background</item>
         <item name="android:windowBackground">@color/light_aelf_window_background</item>
 
         <!-- Lecture colors -->
         <item name="colorLectureText">@color/light_aelf_lecture_text</item>
+        <item name="colorLectureTextSoft">@color/light_aelf_text_soft</item>
         <item name="colorLectureBackground">@color/light_aelf_lecture_background</item>
         <item name="colorLectureBackgroundDarker">@color/light_aelf_lecture_background_darker</item>
         <item name="colorLectureAccent">@color/light_aelf_accent</item>
-        <item name="android:actionMenuTextColor">@color/white</item>
-        <item name="toolbarNavigationButtonStyle">@style/Widget.AppCompat.Toolbar.Button.Navigation</item>
+        <item name="colorSurface">@color/light_aelf_surface</item>
+        <item name="colorSurfaceSoft">@color/light_aelf_surface_soft</item>
 
-        <!-- Liturgical colors -->
-        <item name="colorLiturgicalWhite">@color/light_liturgical_white</item>
-        <item name="colorLiturgicalGreen">@color/light_liturgical_green</item>
-        <item name="colorLiturgicalRed">@color/light_liturgical_red</item>
-        <item name="colorLiturgicalPurple">@color/light_liturgical_purple</item>
-        <item name="colorLiturgicalPink">@color/light_liturgical_pink</item>
-        <item name="colorLiturgicalBlack">@color/light_liturgical_black</item>
-        <item name="colorLiturgicalUnknown">@color/light_liturgical_unknown</item>
+        <item name="android:fontFamily">@font/hanken</item>
+        <item name="fontFamily">@font/hanken</item>
 
         <!-- Component styles -->
-        <item name="actionBarStyle">@style/AelfActionBarLight</item>
         <item name="toolbarStyle">@style/AelfActionBar</item>
-        <item name="tabstripStyle">@style/AelfTabStripLight</item>
-        <item name="flatRadioButtonStyle">@style/AelfSearchRadioButtonsLight</item>
-        <item name="drawableMenuItemBg">@drawable/menu_item_bg_light</item>
-        <item name="drawableButtonShape">@drawable/button_shape_light</item>
-        <item name="drawableDrawerHeaderBg">@drawable/drawer_header_bg_light</item>
+        <item name="actionMenuTextAppearance">@style/AelfActionMenuText</item>
+        <item name="actionOverflowMenuStyle">@style/AelfPopupMenu</item>
+        <item name="listPopupWindowStyle">@style/AelfListPopupWindow</item>
+        <item name="alertDialogTheme">@style/AelfDialog</item>
 
         <!-- Animations -->
         <item name="android:windowAnimationStyle">@style/windowCrossFade</item>
     </style>
 
     <!-- Application theme. -->
-    <style name="AelfAppThemeLight" parent="AelfAppBaseThemeLight">
-        <item name="popupTheme">@style/ThemeOverlay.AppCompat.Light</item>
-    </style>
-
-    <style name="AelfActionBarLight" parent="AelfActionBar">
-    </style>
-
-    <style name="AelfTabStripLight" parent="AelfTabStripBase">
-        <item name="android:background">@color/light_aelf_accent</item>
-        <item name="android:textColor">@color/light_aelf_lecture_background</item>
-        <item name="tabTextColor">@color/light_aelf_lecture_background</item>
-        <item name="tabIndicatorColor">@color/white</item>
-        <item name="tabIconTint">@color/light_aelf_lecture_background</item>
-        <item name="tabRippleColor">@color/light_aelf_lecture_background_26</item>
-    </style>
-
-    <style name="AelfSearchRadioButtonsLight" parent="AelfSearchRadioButtonsBase">
-        <item name="android:background">@drawable/radio_flat_selector_light</item>
-    </style>
-
+    <style name="AelfAppThemeLight" parent="AelfAppBaseThemeLight" />
 </resources>

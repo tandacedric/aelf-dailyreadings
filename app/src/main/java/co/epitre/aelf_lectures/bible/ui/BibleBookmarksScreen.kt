@@ -1,48 +1,34 @@
 package co.epitre.aelf_lectures.bible.ui
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.ripple.RippleAlpha
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import co.epitre.aelf_lectures.R
 import co.epitre.aelf_lectures.bible.BibleBookFilterSheet
 import co.epitre.aelf_lectures.bible.BibleTreeRepository
 import co.epitre.aelf_lectures.bible.computeFilterResult
@@ -52,10 +38,20 @@ import co.epitre.aelf_lectures.bible.data.bookmark.BibleBookmarkColor
 import co.epitre.aelf_lectures.bible.data.bookmark.BibleBookmarkRepository
 import co.epitre.aelf_lectures.bible.data.bookmark.MockBibleBookmarkRepository
 import co.epitre.aelf_lectures.bible.data.bookmark.SortOrder
-import kotlinx.coroutines.launch
+import co.epitre.aelf_lectures.ui.Aelf
+import co.epitre.aelf_lectures.ui.AelfType
+import co.epitre.aelf_lectures.ui.Huge
+import co.epitre.aelf_lectures.ui.Palette
+import co.epitre.aelf_lectures.ui.Pill
+import co.epitre.aelf_lectures.ui.PillStyle
+import co.epitre.aelf_lectures.ui.RoundIconButton
+import co.epitre.aelf_lectures.ui.Sheet
+import co.epitre.aelf_lectures.ui.SheetRow
+import co.epitre.aelf_lectures.ui.SmallCardShape
+import co.epitre.aelf_lectures.ui.SoftCard
+import co.epitre.aelf_lectures.ui.SoftField
 import java.net.URLEncoder
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BibleBookmarksScreen(
     onItemClick: (String) -> Unit,
@@ -100,107 +96,54 @@ fun BibleBookmarksScreen(
         }
     }
 
-    val bgColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_lecture_background) else colorResource(R.color.light_aelf_lecture_background)
-    val dividerColor = if (isSystemInDarkTheme()) Color(0xFF3B3C42) else colorResource(R.color.light_aelf_lecture_background_darker)
-    val accentColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_accent) else colorResource(R.color.light_aelf_accent)
+    Box(modifier = modifier.fillMaxSize().background(Aelf.colors.background)) {
+        if (bookmarks.isEmpty()) {
+            BookmarksHint()
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                BookmarkHeader(
+                    filterLabel = filterLabel,
+                    sortOrder = sortOrder,
+                    onOpenFilter = { isFilterSheetVisible = true },
+                    onSortChanged = { sortOrder = it }
+                )
+                BookmarksList(
+                    bookmarks = filteredBookmarks,
+                    onItemClick = onItemClick,
+                    onDelete = { actualRepository.deleteBookmark(it.id) },
+                    onEdit = { editingBookmark = it }
+                )
+            }
+        }
 
-    val rippleConfiguration = RippleConfiguration(
-        color = accentColor,
-        rippleAlpha = RippleAlpha(.20f, .20f, .20f, .20f)
-    )
+        if (isFilterSheetVisible) {
+            Sheet("Livres", { isFilterSheetVisible = false }, isScrollable = false) {
+                BibleBookFilterSheet(
+                    tree = tree,
+                    selectedParts = selectedParts,
+                    selectedSections = selectedSections,
+                    selectedBooks = selectedBooks,
+                    onSelectedPartsChange = { selectedParts = it },
+                    onSelectedSectionsChange = { selectedSections = it },
+                    onSelectedBooksChange = { selectedBooks = it }
+                )
+            }
+        }
 
-    CompositionLocalProvider(LocalRippleConfiguration provides rippleConfiguration) {
-        Surface(color = bgColor, modifier = modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Crossfade(
-                    targetState = bookmarks.isEmpty(),
-                    animationSpec = tween(durationMillis = 300),
-                    label = "bookmarksEmptyCrossfade",
-                    modifier = Modifier.fillMaxSize()
-                ) { isEmpty ->
-                    if (isEmpty) {
-                        BookmarksHint()
-                    } else {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            BookmarkHeader(
-                                filterLabel = filterLabel,
-                                sortOrder = sortOrder,
-                                onOpenFilter = { isFilterSheetVisible = true },
-                                onSortChanged = { sortOrder = it }
-                            )
-
-                            HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-                            BookmarksList(
-                                bookmarks = filteredBookmarks,
-                                onItemClick = onItemClick,
-                                onDelete = { actualRepository.deleteBookmark(it.id) },
-                                onEdit = { editingBookmark = it }
-                            )
-                        }
+        editingBookmark?.let { bookmark ->
+            Sheet("Mon signet", {
+                // Discard what was not saved
+                bookmarks = actualRepository.getAllBookmarks(sortOrder)
+                editingBookmark = null
+            }) { close ->
+                BookmarkEditSheet(
+                    bookmark = bookmark,
+                    onLiveChange = { updated -> bookmarks = bookmarks.map { if (it.id == updated.id) updated else it } },
+                    onSave = { updated ->
+                        actualRepository.saveBookmark(updated)
+                        close {}
                     }
-                }
-
-                if (isFilterSheetVisible) {
-                    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                    val scope = rememberCoroutineScope()
-
-                    ModalBottomSheet(
-                        onDismissRequest = { isFilterSheetVisible = false },
-                        sheetState = sheetState,
-                        dragHandle = { }
-                    ) {
-                        BibleBookFilterSheet(
-                            tree = tree,
-                            selectedParts = selectedParts,
-                            selectedSections = selectedSections,
-                            selectedBooks = selectedBooks,
-                            onSelectedPartsChange = { selectedParts = it },
-                            onSelectedSectionsChange = { selectedSections = it },
-                            onSelectedBooksChange = { selectedBooks = it },
-                            onDismiss = {
-                                scope.launch { sheetState.hide() }.invokeOnCompletion {
-                                    isFilterSheetVisible = false
-                                }
-                            }
-                        )
-                    }
-                }
-
-                editingBookmark?.let { bookmark ->
-                    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                    val scope = rememberCoroutineScope()
-
-                    ModalBottomSheet(
-                        onDismissRequest = {
-                            // Revert: discard in-memory edits by reloading from the repository.
-                            bookmarks = actualRepository.getAllBookmarks(sortOrder)
-                            editingBookmark = null
-                        },
-                        sheetState = sheetState,
-                        dragHandle = { }
-                    ) {
-                        BookmarkEditSheet(
-                            bookmark = bookmark,
-                            onLiveChange = { updated ->
-                                bookmarks = bookmarks.map { if (it.id == updated.id) updated else it }
-                            },
-                            onSave = { updated ->
-                                actualRepository.saveBookmark(updated)
-                                scope.launch { sheetState.hide() }.invokeOnCompletion {
-                                    editingBookmark = null
-                                }
-                            },
-                            onCancel = {
-                                // Revert: discard in-memory edits.
-                                bookmarks = actualRepository.getAllBookmarks(sortOrder)
-                                scope.launch { sheetState.hide() }.invokeOnCompletion {
-                                    editingBookmark = null
-                                }
-                            }
-                        )
-                    }
-                }
+                )
             }
         }
     }
@@ -211,136 +154,22 @@ private fun BookmarkHeader(
     filterLabel: String,
     sortOrder: SortOrder,
     onOpenFilter: () -> Unit,
-    onSortChanged: (SortOrder) -> Unit,
-    modifier: Modifier = Modifier
+    onSortChanged: (SortOrder) -> Unit
 ) {
-    val accentColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_accent) else colorResource(R.color.light_aelf_accent)
-    val lectureBgColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_lecture_background) else colorResource(R.color.light_aelf_lecture_background)
-
-    Column(
-        modifier = modifier
+    var isSortVisible by remember { mutableStateOf(false) }
+    Row(
+        Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Surface(
-            onClick = onOpenFilter,
-            modifier = Modifier
-                .width(320.dp)
-                .height(32.dp),
-            shape = RectangleShape,
-            color = lectureBgColor,
-            border = BorderStroke(1.dp, accentColor)
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Text(
-                    text = filterLabel,
-                    color = accentColor,
-                    fontSize = 14.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-        }
-
-        BookmarkSortBar(
-            sortOrder = sortOrder,
-            onSortChanged = onSortChanged
-        )
+        Pill(filterLabel, onOpenFilter, Modifier.weight(1f, fill = false), icon = Huge.Tune)
+        Pill(if (sortOrder == SortOrder.BIBLE_ORDER) "Ordre biblique" else "Plus récents", { isSortVisible = true }, icon = Huge.Sort)
     }
-}
-
-@Composable
-private fun BookmarkSortBar(
-    sortOrder: SortOrder,
-    onSortChanged: (SortOrder) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val accentColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_accent) else colorResource(R.color.light_aelf_accent)
-    val lectureBgColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_lecture_background) else colorResource(R.color.light_aelf_lecture_background)
-
-    val isBibleOrder = sortOrder == SortOrder.BIBLE_ORDER
-    val indicatorOffset by animateDpAsState(
-        targetValue = if (isBibleOrder) 0.dp else 160.dp,
-        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-        label = "bookmarkSortIndicatorOffset"
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier
-                .width(320.dp)
-                .height(32.dp),
-            shape = RectangleShape,
-            color = lectureBgColor,
-            border = BorderStroke(1.dp, accentColor)
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorOffset)
-                        .width(160.dp)
-                        .height(32.dp)
-                        .background(accentColor)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .width(1.dp)
-                        .height(32.dp)
-                        .background(accentColor)
-                )
-
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .width(160.dp)
-                            .height(32.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { onSortChanged(SortOrder.BIBLE_ORDER) }
-                            )
-                    ) {
-                        Text(
-                            text = "Ordre Biblique",
-                            color = if (isBibleOrder) lectureBgColor else accentColor,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .width(160.dp)
-                            .height(32.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { onSortChanged(SortOrder.CREATION_DATE) }
-                            )
-                    ) {
-                        Text(
-                            text = "Date de création",
-                            color = if (!isBibleOrder) lectureBgColor else accentColor,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
+    if (isSortVisible) {
+        Sheet("Ranger mes signets", { isSortVisible = false }) { close ->
+            SheetRow("Ordre biblique", { close { onSortChanged(SortOrder.BIBLE_ORDER) } }, Huge.Bible, isSelected = sortOrder == SortOrder.BIBLE_ORDER)
+            SheetRow("Plus récents", { close { onSortChanged(SortOrder.CREATION_DATE) } }, Huge.Clock, isSelected = sortOrder == SortOrder.CREATION_DATE)
         }
     }
 }
@@ -354,17 +183,16 @@ private fun BookmarksList(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState()
 ) {
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val dividerColor = if (isSystemInDarkTheme()) Color(0xFF3B3C42) else colorResource(R.color.light_aelf_lecture_background_darker)
-
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
-            bottom = 8.dp + bottomInset
-        )
+            start = 20.dp,
+            end = 20.dp,
+            top = 8.dp,
+            bottom = 28.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(
             items = bookmarks,
@@ -382,7 +210,6 @@ private fun BookmarksList(
                     },
                     onDelete = { onDelete(bookmark) }
                 )
-                HorizontalDivider(color = dividerColor, thickness = 1.dp)
             }
         }
     }
@@ -392,7 +219,7 @@ private fun BookmarksList(
 private fun BookmarksHint(
     modifier: Modifier = Modifier,
 ) {
-    val textColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_lecture_text) else colorResource(R.color.light_aelf_lecture_text)
+    val textColor = Aelf.colors.ink
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -412,31 +239,20 @@ private fun BookmarksHint(
                 }
         ) {
             Text(
-                text = "Aucun signet... pour le moment \uD83D\uDE07",
+                text = "Pas encore de signet",
                 color = textColor,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Normal,
+                style = AelfType.reading
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Pour créer votre premier signet:",
-                color = textColor,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Normal,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "" +
-                        " 1. Ouvrez la Bible\n" +
-                        " 2. Sélectionnez un passage\n" +
-                        " 3. Cliquez sur « Ajouter un signet »\n",
-                color = textColor,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Normal,
+                text = "Pour créer le premier :\n\n" +
+                        "1. Ouvre la Bible\n" +
+                        "2. Sélectionne un passage\n" +
+                        "3. Touche « Ajouter un signet »",
+                color = Aelf.colors.inkSoft,
+                style = AelfType.body
             )
         }
     }
@@ -450,10 +266,8 @@ private fun BookmarkItem(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val lectureBgColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_lecture_background) else colorResource(R.color.light_aelf_lecture_background)
-    val accentColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_accent) else colorResource(R.color.light_aelf_accent)
-    val textColor = if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_lecture_text) else colorResource(R.color.light_aelf_lecture_text)
-    val mutedTextColor = (if (isSystemInDarkTheme()) colorResource(R.color.dark_aelf_lecture_text) else colorResource(R.color.light_aelf_lecture_text)).copy(alpha = 0.7f)
+    val textColor = Aelf.colors.ink
+    val mutedTextColor = Aelf.colors.inkSoft
 
     val bookEntry = BibleBookList.getInstance().findBookEntry(bookmark.bookRef)
     val bookName = bookEntry?.bookName ?: bookmark.bookRef
@@ -481,141 +295,54 @@ private fun BookmarkItem(
         }
     }
 
-    val isDark = isSystemInDarkTheme()
+    val isDark = Aelf.colors.isDark
     val sanitizedText = sanitizeText(bookmark.exact)
     val bookmarkTint = remember(bookmark.colorKey, isDark) {
         hexToComposeColor(BibleBookmarkColor.fromKey(bookmark.colorKey).iconHex(isDark))
     }
 
-    var menuExpanded by remember { mutableStateOf(false) }
+    var isMenuVisible by remember { mutableStateOf(false) }
 
-    Surface(
-        onClick = onClick,
-        color = lectureBgColor,
-    ) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 16.dp)
-        ) {
-            // Title row: bookmark icon + title + 3-dot menu on the right
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Bookmark,
-                        contentDescription = null,
-                        tint = bookmarkTint,
-                        // Nudge left so the glyph's visual edge aligns with the reference/quote below
-                        modifier = Modifier
-                            .size(18.dp)
-                            .offset(x = (-2).dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = title,
-                        color = accentColor,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Normal
-                    )
-                }
-
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier
-                            .size(24.dp)
-                            .offset(x = (4).dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreVert,
-                            contentDescription = "Actions",
-                            tint = textColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        BookmarkMenuAction("Annoter") {
-                            menuExpanded = false
-                            onEdit()
-                        }
-                        BookmarkMenuAction("Supprimer") {
-                            menuExpanded = false
-                            onDelete()
-                        }
-                    }
-                }
+    SoftCard(shape = SmallCardShape, padding = PaddingValues(start = 18.dp, end = 6.dp, top = 8.dp, bottom = 18.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Huge.BookmarkFilled, null, tint = bookmarkTint, modifier = Modifier.size(18.dp))
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(title, style = AelfType.label, color = textColor)
+                Text(reference, style = AelfType.small, color = mutedTextColor)
             }
-
-            // Reference row
-            Text(
-                text = reference,
-                color = textColor,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-
-            if (sanitizedText.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = sanitizedText,
-                    color = textColor,
-                    fontSize = 14.sp
-                )
+            RoundIconButton(Huge.More, "Actions", { isMenuVisible = true }, tint = mutedTextColor, size = 44.dp)
+        }
+        if (sanitizedText.isNotEmpty()) {
+            Text(sanitizedText, style = AelfType.body, color = textColor, modifier = Modifier.padding(top = 6.dp, end = 12.dp))
+        }
+        if (bookmark.note.isNotBlank()) {
+            Row(Modifier.padding(top = 12.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Huge.Quill, null, tint = mutedTextColor, modifier = Modifier.padding(top = 3.dp).size(16.dp))
+                Text(bookmark.note, style = AelfType.body, color = mutedTextColor)
             }
+        }
+    }
 
-            // Optional note below the passage: italic, muted
-            if (bookmark.note.isNotBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = bookmark.note,
-                    color = mutedTextColor,
-                    fontSize = 13.sp,
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
-            }
+    if (isMenuVisible) {
+        Sheet(title, { isMenuVisible = false }) { close ->
+            SheetRow("Lire le passage", { close(onClick) }, Huge.Bible)
+            SheetRow("Couleur, titre et note", { close(onEdit) }, Huge.Edit)
+            SheetRow("Supprimer le signet", { close(onDelete) }, Huge.Delete)
         }
     }
 }
 
-@Composable
-private fun BookmarkMenuAction(label: String, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        onClick = onClick
-    )
-}
-
 /**
- * Bottom sheet for editing a bookmark's color, title, and note.
- * On save, calls [onSave] with the updated [BibleBookmark] (preserving
- * the original range/text fields; only colorKey, title, and note change).
+ * Edit the color, the title and the note of a bookmark. The list behind the sheet follows the
+ * changes, "onSave" makes them permanent.
  */
 @Composable
 private fun BookmarkEditSheet(
     bookmark: BibleBookmark,
     onLiveChange: (BibleBookmark) -> Unit,
-    onSave: (BibleBookmark) -> Unit,
-    onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    onSave: (BibleBookmark) -> Unit
 ) {
-    val isDark = isSystemInDarkTheme()
-    val bgColor = if (isDark) colorResource(R.color.dark_aelf_lecture_background) else colorResource(R.color.light_aelf_lecture_background)
-    val accentColor = if (isDark) colorResource(R.color.dark_aelf_accent) else colorResource(R.color.light_aelf_accent)
-    val textColor = if (isDark) colorResource(R.color.dark_aelf_lecture_text) else colorResource(R.color.light_aelf_lecture_text)
-    val dividerColor = if (isDark) Color(0xFF3B3C42) else colorResource(R.color.light_aelf_lecture_background_darker)
-
-    // Pre-fill from the bookmark's current values
+    val colors = Aelf.colors
     var selectedColorKey by remember { mutableStateOf(bookmark.colorKey) }
     var titleText by remember { mutableStateOf(bookmark.title) }
     var noteText by remember { mutableStateOf(bookmark.note) }
@@ -627,161 +354,40 @@ private fun BookmarkEditSheet(
         updatedAt = System.currentTimeMillis()
     )
 
-    // Live preview: reflect color/title/note edits in the list as the user changes them.
-    LaunchedEffect(selectedColorKey, titleText, noteText) {
-        onLiveChange(buildUpdated())
-    }
+    LaunchedEffect(selectedColorKey, titleText, noteText) { onLiveChange(buildUpdated()) }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-    ) {
-        // ── Title bar ──
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = { onSave(buildUpdated()) }) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = "Fermer",
-                    tint = textColor
-                )
-            }
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = "Éditer le signet",
-                color = textColor,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-        // ── Scrollable content ──
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-        ) {
-            // ── Color picker ──
-            Text(
-                text = "Couleur",
-                color = textColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                BibleBookmarkColor.ALL.forEach { c ->
-                    val isSelected = c.key == selectedColorKey
-                    val baseColor = hexToComposeColor(c.iconHex(isDark))
-                    val swatchColor = if (isSelected) baseColor else baseColor.copy(alpha = 0.6f)
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .background(swatchColor, CircleShape)
-                            .then(
-                                if (isSelected) Modifier.border(
-                                    width = 3.dp,
-                                    color = textColor,
-                                    shape = CircleShape
-                                ) else Modifier
-                            )
-                            .clickable { selectedColorKey = c.key }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            HorizontalDivider(color = dividerColor, thickness = 1.dp)
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // ── Title field ──
-            Text(
-                text = "Titre",
-                color = textColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = titleText,
-                onValueChange = { titleText = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    keyboardType = KeyboardType.Text,
-                ),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    unfocusedBorderColor = dividerColor,
-                    cursorColor = accentColor
-                )
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-            HorizontalDivider(color = dividerColor, thickness = 1.dp)
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // ── Note field ──
-            Text(
-                text = "Note",
-                color = textColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = noteText,
-                onValueChange = { noteText = it },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp),
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    keyboardType = KeyboardType.LongMessage,
-                ),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    unfocusedBorderColor = dividerColor,
-                    cursorColor = accentColor
-                )
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // ── Action buttons ──
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onCancel,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor)
+    Column {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            BibleBookmarkColor.ALL.forEach { color ->
+                val isSelected = color.key == selectedColorKey
+                Box(
+                    Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(hexToComposeColor(color.highlightHex(colors.isDark)))
+                        .semantics {
+                            contentDescription = color.label
+                            selected = isSelected
+                        }
+                        .clickable(role = Role.RadioButton) { selectedColorKey = color.key },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "Annuler", fontSize = 16.sp)
-                }
-                Button(
-                    onClick = { onSave(buildUpdated()) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = accentColor)
-                ) {
-                    Text(text = "Enregistrer", fontSize = 16.sp)
+                    if (isSelected) {
+                        Icon(Huge.Check, null, tint = colors.ink, modifier = Modifier.size(22.dp))
+                    }
                 }
             }
         }
+        SoftField(
+            titleText, { titleText = it }, "Titre", Modifier.padding(top = 22.dp),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+        )
+        SoftField(
+            noteText, { noteText = it }, "Ce que ce passage te dit…", Modifier.padding(top = 10.dp),
+            singleLine = false, minHeight = 110.dp,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+        )
+        Pill("Enregistrer", { onSave(buildUpdated()) }, Modifier.padding(top = 20.dp).fillMaxWidth(), style = PillStyle.FILLED)
     }
 }
 
@@ -824,8 +430,8 @@ private fun BookmarkContrastDarkPreview() {
  */
 @Composable
 private fun BookmarkContrastPreview(isDark: Boolean) {
-    val bg = if (isDark) Color(0xFF1D1E23) else Color(0xFFEFE3CE)
-    val text = if (isDark) Color(0xFFF8F7FA) else Color(0xFF5D451A)
+    val bg = Palette.LINEN.colors(isDark).background
+    val text = Palette.LINEN.colors(isDark).ink
     Surface(color = bg, modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -840,7 +446,7 @@ private fun BookmarkContrastPreview(isDark: Boolean) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Bookmark,
+                        imageVector = Huge.BookmarkFilled,
                         contentDescription = null,
                         tint = iconColor,
                         modifier = Modifier.size(18.dp)
@@ -891,12 +497,6 @@ private fun BookmarkEditSheetDarkPreview() {
 @Composable
 private fun BookmarkEditSheetPreview(isDark: Boolean) {
     Surface(modifier = Modifier.fillMaxSize()) {
-        BookmarkEditSheet(
-            bookmark = sampleBookmark(),
-            onLiveChange = { },
-            onSave = { },
-            onCancel = { },
-            modifier = Modifier.fillMaxWidth()
-        )
+        BookmarkEditSheet(sampleBookmark(), {}, {})
     }
 }

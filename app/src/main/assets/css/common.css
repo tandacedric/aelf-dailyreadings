@@ -1,84 +1,205 @@
-/* General theme */
+/*
+ * General theme. The colors, the font and the space between the lines are chosen by the reader: see
+ * "Appearance.kt". The ones of the bookmarks are in the "theme-*.css" files.
+ */
 
 body {
-    margin: 24px;
-    font-family: sans-serif;
-    font-size: 15px;
+    margin: 8px 26px 48px;
+    font-family: var(--font);
+    font-size: calc(18.5px * var(--font-scale));
     font-weight: normal;
+    line-height: var(--line-height);
+    background-color: var(--background);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
 }
 
 p {
-   line-height: 1.2;
+    margin: 0 0 1.1em;
+}
+
+::selection {
+    background: var(--selection);
+}
+
+font[color='#cc0000'], font[color='#ff0000'], font[color='#CC0000'], font[color='#FF0000'] {
+    color: var(--accent);
+}
+
+font[color='#000000'] {
+    color: var(--ink);
 }
 
 /* Page title */
 
 h3 {
-	font-size: 20px;
-	font-weight: bolder;
-	user-select: none;
-	-webkit-user-select: none;
+    margin: 14px 0 26px;
+    font-size: 1.5em;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    line-height: 1.28;
+    text-wrap: balance;
 }
 
-/* Page title reference */
+/* Type of the text, above the title, along with its reference. Ex: "Évangile", "Mc 8, 1-10" */
 
-h3 small i {
+.kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 12px 0 0;
+    font-size: .84em;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--accent);
+}
+
+.kicker small {
+    font-size: 1em;
+}
+
+.kicker small i {
     display: block;
-    float: right;
-    font-weight: normal;
+    padding: 5px 14px;
+    font-weight: 500;
+    font-style: normal;
+    border-radius: 16px;
+    background-color: var(--surface-soft);
+    color: var(--ink);
 }
+
+.kicker small i span[aria-hidden] {
+    display: none;
+}
+
+/* Where the text comes from, as said before reading it */
+
+p.source {
+    margin: 0 0 26px;
+    padding: 2px 0 2px 18px;
+    border-left: 3px solid var(--accent);
+    border-radius: 0;
+}
+
+.source .book, .source .verses {
+    display: block;
+    line-height: 1.45;
+}
+
+.source .book {
+    font-weight: 600;
+}
+
+.source .verses {
+    margin-top: 3px;
+    font-size: .92em;
+    color: var(--ink-soft);
+}
+
+/* First words. Ex: "En ce temps-là," */
+
+.mass .content > p:first-child > .line:first-child {
+    font-weight: 600;
+}
+
+/* The chapter title can not be part of a bookmark */
+
+body.bible-chapter h3 {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* References */
 
 small i a {
     color: inherit;
+    text-decoration: none;
 }
 
 small i a:after {
-    content: " ⎘";
+    content: " ›";
 }
 
 /* Page subtitle */
 
 b i {
-	font-size: 15px;
-	display: block;
-	margin-top: -12px;
-	margin-bottom: 20px;
+    font-size: 16px;
+    font-weight: 500;
+    font-style: normal;
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ink-soft);
 }
 
 /* Citation */
 
 blockquote {
-	margin-right: 20px
+    margin: 0 0 28px;
+    padding: 18px 20px;
+    border-radius: 22px;
+    background-color: var(--surface-soft);
 }
 
 blockquote p {
-	margin-top: 30px;
+    margin: 0;
 }
 
 /* Citation reference */
 
 blockquote small i {
     display: block;
-    float: right;
-    margin-bottom: 15px;
-    margin-right: 0;
-    padding-top: 0;
+    margin-top: 6px;
+    font-size: 14px;
+    font-style: normal;
+    color: var(--ink-soft);
 }
 
 /* Navigation button */
 
 div.app-office-navigation {
-    margin-top: 20px;
+    margin-top: 28px;
 }
 
 .app-office-navigation a {
     display: block;
     text-align: center;
-    padding: 13px;
-    margin-top: 10px;
-    font-size: 17px;
+    padding: 14px 18px;
+    margin-top: 12px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
     text-decoration: none;
-    border: 1px solid;
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    color: var(--ink);
+}
+
+.app-office-navigation a:active, .app-office-navigation a.active {
+    background-color: var(--accent);
+    color: var(--background);
+}
+
+/* Link to the next page */
+
+a.next-page {
+    display: block;
+    margin-top: 40px;
+    padding: 16px 22px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    border-radius: 22px;
+    background-color: var(--surface-soft);
+    color: var(--ink);
+}
+
+a.next-page span {
+    display: block;
+    font-size: .78em;
+    font-weight: 400;
+    color: var(--ink-soft);
 }
 
 /* Main content */
@@ -92,51 +213,83 @@ div.app-office-navigation {
 .verse {
     display: block;
     float: left;
-    width: 25px;
+    width: 22px;
     text-align: right;
-    margin-top: 4px;
-    margin-left: -30px;
-    font-size: 10px;
+    margin-top: 7px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--accent);
     user-select: none;
     -webkit-user-select: none;
 }
 
 .line .verse {
-   margin-left: -30px;
+   margin-left: -28px;
 }
 
 .line-wrap .verse {
-   margin-left: -55px;
+   margin-left: -53px;
 }
 
 .line {
    display: block;
-   margin-bottom: 5px;
-}
-
-.line:focus, div.antienne:focus {
-    padding-left: 2px;
-}
-
-.line-wrap:focus {
-    padding-left: 27px;
+   margin-bottom: 7px;
+   border-radius: 8px;
+   
 }
 
 .line-wrap {
    display: block;
    padding-left: 25px;
    text-indent: -25px;
-   margin-bottom: 1px;
+   margin-bottom: 2px;
    text-wrap: pretty;
 }
 
-/* Mark currently selected verse */
+/* Mark currently selected verse, without moving the text */
 
 .line:focus {
     outline: none;
-    border-left-width: 2px;
-    border-left-style: solid;
-    margin-left: -4px;
+    box-shadow: -8px 0 0 -6px var(--accent);
+}
+
+/* Response of the assembly */
+
+.response {
+    margin-top: 12px;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+/* While listening, the line being read stands out and the word being said is marked */
+
+.listening .line, .listening h3, .listening .kicker, .listening .source .verses {
+    color: var(--ink-soft);
+    transition: color .3s;
+}
+
+.listening .speaking, .listening .speaking .verses {
+    color: var(--ink);
+}
+
+#word-marker {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    border-radius: 8px;
+    background-color: var(--accent);
+    opacity: 0;
+    transition: transform .12s ease-out, width .12s ease-out, opacity .2s;
+    pointer-events: none;
+}
+
+#word-marker.visible {
+    opacity: .3;
+}
+
+#word-marker.jump {
+    transition: opacity .2s;
 }
 
 /* Verse inflection */
@@ -149,13 +302,20 @@ sup {
 
 .underline {
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 
 /* Antiennes */
 
+.antienne {
+    margin: 22px 0;
+}
+
 .antienne-title {
-   font-style: italic;
-   font-weight: bolder;
+   font-style: normal;
+   font-weight: 500;
+   color: var(--accent);
 }
 
 /* Workaround: hide images (unsupported) */
@@ -168,9 +328,17 @@ img {
 
 mark {
     background: transparent;
+    color: var(--ink);
     font-weight: bolder;
     text-decoration: underline;
     text-decoration-style: dotted;
+}
+
+/* Highlight reference verse */
+
+.highlight {
+    background-color: var(--tint);
+    box-shadow: 0 0 0 5px var(--tint);
 }
 
 /* Target scrolling setup */
@@ -178,13 +346,17 @@ html.target-pending body {
     visibility: hidden;
 }
 
+[id^="verse-"] {
+    scroll-margin-top: 40px;
+}
+
 /* Bookmark / Highlight styling */
 mark.aelf-bookmark {
-    background-color: var(--aelf-bookmark-bg, #FFE066);
-    color: inherit;
+    background-color: var(--aelf-bookmark-bg);
+    color: var(--ink);
     font-weight: normal;
     text-decoration: none;
-    border-radius: 2px;
+    border-radius: 0;
     padding: 1px 0;
     cursor: pointer;
 }
@@ -200,4 +372,10 @@ mark.aelf-bookmark {
 
 mark.aelf-bookmark.flash {
     animation: aelf-bookmark-flash 1s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .line, #word-marker {
+        transition: none;
+    }
 }

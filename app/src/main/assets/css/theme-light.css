@@ -1,95 +1,31 @@
-/* General theme */
-
-body {
-    background-color: rgba(239, 227, 206, 1);
-    color: rgba(93, 69, 26, 1);
-}
-
-font[color='#cc0000'], font[color='#ff0000'], font[color='#CC0000'], font[color='#FF0000'] {
-    color: rgba(191, 35, 41, 1);
-}
-font[color='#000000'] {
-    color: rgba(93, 69, 26, 1);
-}
-
-::selection {
-   background: rgba(93, 69, 26, .12);
-}
-
-/* Navigation button */
-
-.app-office-navigation a {
-    color: rgba(93, 69, 26, 1);
-    border-color: rgba(93, 69, 26, 1);
-}
-
-.app-office-navigation a:active, .app-office-navigation a.active {
-    color: rgba(93, 69, 26, 1);
-    background-color: rgba(239, 227, 206, 1);
-}
-
-/* Verse styling with optional line-wrap support */
-
-.verse {
-    color: rgba(191, 35, 41, 1);
-}
-
-/* Mark currently selected verse */
-
-.line:focus {
-    border-left-color: rgba(191, 35, 41, 1);
-}
-
-/* Antiennes */
-
-.antienne-title {
-   color: rgba(191, 35, 41, 1);
-}
-
-/* Highlight search keyword */
-
-mark {
-    color: rgba(93, 69, 26, 1);
-}
-
-/* Highlight reference verse */
-
-.highlight {
-    background-color: rgba(191, 35, 41, .12);
-}
+/* Colors of the bookmarks. Keep in sync with BibleBookmarkColor.kt. The other colors are in Palette.kt */
 
 :root {
-    --aelf-bookmark-bg: #F6E06E;
-    --aelf-bookmark-bg-rgb: 246, 224, 110;
-}
-
-/* Bookmark / Highlight styling */
-mark.aelf-bookmark {
-    background-color: var(--aelf-bookmark-bg);
-    color: #5D451A;
+    --aelf-bookmark-bg: #EFE2A6;
+    --aelf-bookmark-bg-rgb: 239, 226, 166;
 }
 
 mark.aelf-bookmark.aelf-bm-yellow {
-    background-color: #F6E06E;
-    --aelf-bookmark-bg-rgb: 246, 224, 110;
+    background-color: #EFE2A6;
+    --aelf-bookmark-bg-rgb: 239, 226, 166;
 }
 mark.aelf-bookmark.aelf-bm-green {
-    background-color: #B8E2B8;
-    --aelf-bookmark-bg-rgb: 184, 226, 184;
+    background-color: #CBDFC3;
+    --aelf-bookmark-bg-rgb: 203, 223, 195;
 }
 mark.aelf-bookmark.aelf-bm-blue {
-    background-color: #B3D9F7;
-    --aelf-bookmark-bg-rgb: 179, 217, 247;
+    background-color: #C6DAE8;
+    --aelf-bookmark-bg-rgb: 198, 218, 232;
 }
 mark.aelf-bookmark.aelf-bm-pink {
-    background-color: #F5B8CE;
-    --aelf-bookmark-bg-rgb: 245, 184, 206;
+    background-color: #EBCDD5;
+    --aelf-bookmark-bg-rgb: 235, 205, 213;
 }
 mark.aelf-bookmark.aelf-bm-purple {
-    background-color: #D3C0F5;
-    --aelf-bookmark-bg-rgb: 211, 192, 245;
+    background-color: #D9CEE6;
+    --aelf-bookmark-bg-rgb: 217, 206, 230;
 }
 mark.aelf-bookmark.aelf-bm-orange {
-    background-color: #F7C59F;
-    --aelf-bookmark-bg-rgb: 247, 197, 159;
+    background-color: #EFD3B8;
+    --aelf-bookmark-bg-rgb: 239, 211, 184;
 }

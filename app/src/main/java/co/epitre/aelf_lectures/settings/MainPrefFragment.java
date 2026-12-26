@@ -1,6 +1,6 @@
 package co.epitre.aelf_lectures.settings;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -20,9 +20,11 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Locale;
 
+import co.epitre.aelf_lectures.LecturesActivity;
 import co.epitre.aelf_lectures.R;
 import co.epitre.aelf_lectures.base.DialogsKt;
 import co.epitre.aelf_lectures.lectures.data.LecturesController;
+import co.epitre.aelf_lectures.shell.Links;
 import co.epitre.aelf_lectures.sync.SyncManager;
 
 public class MainPrefFragment extends BasePrefFragment {
@@ -59,6 +61,11 @@ public class MainPrefFragment extends BasePrefFragment {
             return true;
         });
 
+        // These have their own screen
+        openOnClick(SettingsActivity.KEY_PREF_REMINDERS, Links.REMINDERS);
+        openOnClick(SettingsActivity.KEY_PREF_VOICE, Links.VOICE);
+        openOnClick(SettingsActivity.KEY_PREF_APPEARANCE, Links.APPEARANCE);
+
         // About
         Preference aboutPref = findPreference(SettingsActivity.KEY_APP_ABOUT);
         assert aboutPref != null;
@@ -72,6 +79,17 @@ public class MainPrefFragment extends BasePrefFragment {
         assert newsPref != null;
         newsPref.setOnPreferenceClickListener(preference -> {
             DialogsKt.displayMajorWhatsNewDialog(getContext());
+            return true;
+        });
+    }
+
+    private void openOnClick(String key, String link) {
+        Preference pref = findPreference(key);
+        assert pref != null;
+        pref.setOnPreferenceClickListener(preference -> {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(link), requireContext(), LecturesActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
             return true;
         });
     }
@@ -92,12 +110,7 @@ public class MainPrefFragment extends BasePrefFragment {
         }
 
         // Set summary
-        if (key.equals(SettingsActivity.KEY_PREF_DISP_FONT_SIZE)) {
-            SeekBarPreference pref = findPreference(key);
-            if (pref != null) {
-                pref.setSummary("Agrandissement du texte: " + pref.getValue() + "%");
-            }
-        } else if (key.equals(SettingsActivity.KEY_PREF_SYNC_BATTERY)) {
+        if (key.equals(SettingsActivity.KEY_PREF_SYNC_BATTERY)) {
             Preference batterySyncPref = findPreference(SettingsActivity.KEY_PREF_SYNC_BATTERY);
             PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
             if (batterySyncPref != null) {
@@ -182,7 +195,7 @@ public class MainPrefFragment extends BasePrefFragment {
                                 "<br/>2. Cherchez l'application AELF</li>" +
                                 "<br/>3. Désactivez les 'optimisation de batterie'</li>"
                 ))
-                .setPositiveButton(android.R.string.yes, (dialog, which) -> {
+                .setPositiveButton(R.string.go_on, (dialog, which) -> {
                     try {
                         startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
                     } catch (Exception e) {
@@ -190,8 +203,7 @@ public class MainPrefFragment extends BasePrefFragment {
                     }
                     onSharedPreferenceChanged(null, SettingsActivity.KEY_PREF_SYNC_BATTERY);
                 })
-                .setNegativeButton(android.R.string.no, null)
-                .setIcon(android.R.drawable.ic_dialog_info)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -209,10 +221,10 @@ public class MainPrefFragment extends BasePrefFragment {
                                 "<br>Purger le cache supprimera toutes les lectures « hors connexion »." +
                                 " Une nouvelle synchronisation sera automatiquement démarrée mais peut prendre du temps suivant votre connexion Internet."
                 ))
-                .setPositiveButton(android.R.string.yes, (dialog, which) -> {
+                .setPositiveButton(R.string.drop, (dialog, which) -> {
                     dropLecturesCache();
                 })
-                .setNegativeButton(android.R.string.no, null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 

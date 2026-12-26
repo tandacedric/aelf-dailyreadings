@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated along with ui/Palette.kt: keep them in sync. The native screens follow the choice of the reader. -->
+<resources>
+    <style name="AelfPalette.Linen.Light" parent="">
+        <item name="colorAccent">#4A6B5F</item>
+        <item name="colorPrimaryDark">#F4F2EC</item>
+        <item name="colorControlNormal">#33383A</item>
+        <item name="actionMenuTextColor">#33383A</item>
+        <item name="android:textColorPrimary">#33383A</item>
+        <item name="android:textColorSecondary">#626763</item>
+        <item name="android:colorBackground">#F4F2EC</item>
+        <item name="android:windowBackground">@color/palette_lin_light</item>
+        <item name="colorLectureText">#33383A</item>
+        <item name="colorLectureTextSoft">#626763</item>
+        <item name="colorLectureBackground">#F4F2EC</item>
+        <item name="colorLectureBackgroundDarker">#E1DDD2</item>
+        <item name="colorLectureAccent">#4A6B5F</item>
+        <item name="colorSurface">#FBFAF6</item>
+        <item name="colorSurfaceSoft">#EAE7DE</item>
+    </style>
+    <color name="palette_lin_light">#F4F2EC</color>
+    <style name="AelfPalette.Linen.Dark" parent="">
+        <item name="colorAccent">#A5C0B3</item>
+        <item name="colorPrimaryDark">#1B1E1D</item>
+        <item name="colorControlNormal">#D9DAD3</item>
+        <item name="actionMenuTextColor">#D9DAD3</item>
+        <item name="android:textColorPrimary">#D9DAD3</item>
+        <item name="android:textColorSecondary">#9EA39E</item>
+        <item name="android:colorBackground">#1B1E1D</item>
+        <item name="android:windowBackground">@color/palette_lin_dark</item>
+        <item name="colorLectureText">#D9DAD3</item>
+        <item name="colorLectureTextSoft">#9EA39E</item>
+        <item name="colorLectureBackground">#1B1E1D</item>
+        <item name="colorLectureBackgroundDarker">#343937</item>
+        <item name="colorLectureAccent">#A5C0B3</item>
+        <item name="colorSurface">#242827</item>
+        <item name="colorSurfaceSoft">#2D3230</item>
+    </style>
+    <color name="palette_lin_dark">#1B1E1D</color>
+    <style name="AelfPalette.Sky.Light" parent="">
+        <item name="colorAccent">#48667D</item>
+        <item name="colorPrimaryDark">#F1F4F6</item>
+        <item name="colorControlNormal">#2F383E</item>
+        <item name="actionMenuTextColor">#2F383E</item>
+        <item name="android:textColorPrimary">#2F383E</item>
+        <item name="android:textColorSecondary">#5D656B</item>
+        <item name="android:colorBackground">#F1F4F6</item>
+        <item name="android:windowBackground">@color/palette_ciel_light</item>
+        <item name="colorLectureText">#2F383E</item>
+        <item name="colorLectureTextSoft">#5D656B</item>
+        <item name="colorLectureBackground">#F1F4F6</item>
+        <item name="colorLectureBackgroundDarker">#DBE1E6</item>
+        <item name="colorLectureAccent">#48667D</item>
+        <item name="colorSurface">#FAFBFC</item>
+        <item name="colorSurfaceSoft">#E5EAEE</item>
+    </style>
+    <color name="palette_ciel_light">#F1F4F6</color>
+    <style name="AelfPalette.Sky.Dark" parent="">
+        <item name="colorAccent">#A3BFD3</item>
+        <item name="colorPrimaryDark">#181C1F</item>
+        <item name="colorControlNormal">#D6DBDE</item>
+        <item name="actionMenuTextColor">#D6DBDE</item>
+        <item name="android:textColorPrimary">#D6DBDE</item>
+        <item name="android:textColorSecondary">#9AA3A9</item>
+        <item name="android:colorBackground">#181C1F</item>
+        <item name="android:windowBackground">@color/palette_ciel_dark</item>
+        <item name="colorLectureText">#D6DBDE</item>
+        <item name="colorLectureTextSoft">#9AA3A9</item>
+        <item name="colorLectureBackground">#181C1F</item>
+        <item name="colorLectureBackgroundDarker">#303840</item>
+        <item name="colorLectureAccent">#A3BFD3</item>
+        <item name="colorSurface">#20262A</item>
+        <item name="colorSurfaceSoft">#293035</item>
+    </style>
+    <color name="palette_ciel_dark">#181C1F</color>
+    <style name="AelfPalette.Clay.Light" parent="">
+        <item name="colorAccent">#87573F</item>
+        <item name="colorPrimaryDark">#F5F0EA</item>
+        <item name="colorControlNormal">#3A332E</item>
+        <item name="actionMenuTextColor">#3A332E</item>
+        <item name="android:textColorPrimary">#3A332E</item>
+        <item name="android:textColorSecondary">#6A615A</item>
+        <item name="android:colorBackground">#F5F0EA</item>
+        <item name="android:windowBackground">@color/palette_terre_light</item>
+        <item name="colorLectureText">#3A332E</item>
+        <item name="colorLectureTextSoft">#6A615A</item>
+        <item name="colorLectureBackground">#F5F0EA</item>
+        <item name="colorLectureBackgroundDarker">#E4DAD0</item>
+        <item name="colorLectureAccent">#87573F</item>
+        <item name="colorSurface">#FCF9F5</item>
+        <item name="colorSurfaceSoft">#ECE4DB</item>
+    </style>
+    <color name="palette_terre_light">#F5F0EA</color>
+    <style name="AelfPalette.Clay.Dark" parent="">
+        <item name="colorAccent">#D6AD97</item>
+        <item name="colorPrimaryDark">#1E1A18</item>
+        <item name="colorControlNormal">#DED7D1</item>
+        <item name="actionMenuTextColor">#DED7D1</item>
+        <item name="android:textColorPrimary">#DED7D1</item>
+        <item name="android:textColorSecondary">#A59C95</item>
+        <item name="android:colorBackground">#1E1A18</item>
+        <item name="android:windowBackground">@color/palette_terre_dark</item>
+        <item name="colorLectureText">#DED7D1</item>
+        <item name="colorLectureTextSoft">#A59C95</item>
+        <item name="colorLectureBackground">#1E1A18</item>
+        <item name="colorLectureBackgroundDarker">#3A3330</item>
+        <item name="colorLectureAccent">#D6AD97</item>
+        <item name="colorSurface">#282321</item>
+        <item name="colorSurfaceSoft">#322C29</item>
+    </style>
+    <color name="palette_terre_dark">#1E1A18</color>
+    <style name="AelfPalette.Lavender.Light" parent="">
+        <item name="colorAccent">#685C86</item>
+        <item name="colorPrimaryDark">#F3F1F6</item>
+        <item name="colorControlNormal">#36333D</item>
+        <item name="actionMenuTextColor">#36333D</item>
+        <item name="android:textColorPrimary">#36333D</item>
+        <item name="android:textColorSecondary">#64606B</item>
+        <item name="android:colorBackground">#F3F1F6</item>
+        <item name="android:windowBackground">@color/palette_lavande_light</item>
+        <item name="colorLectureText">#36333D</item>
+        <item name="colorLectureTextSoft">#64606B</item>
+        <item name="colorLectureBackground">#F3F1F6</item>
+        <item name="colorLectureBackgroundDarker">#DFDBE6</item>
+        <item name="colorLectureAccent">#685C86</item>
+        <item name="colorSurface">#FBFAFC</item>
+        <item name="colorSurfaceSoft">#E8E5EE</item>
+    </style>
+    <color name="palette_lavande_light">#F3F1F6</color>
+    <style name="AelfPalette.Lavender.Dark" parent="">
+        <item name="colorAccent">#BDB2D9</item>
+        <item name="colorPrimaryDark">#1B1A1F</item>
+        <item name="colorControlNormal">#DAD8E0</item>
+        <item name="actionMenuTextColor">#DAD8E0</item>
+        <item name="android:textColorPrimary">#DAD8E0</item>
+        <item name="android:textColorSecondary">#A09DA9</item>
+        <item name="android:colorBackground">#1B1A1F</item>
+        <item name="android:windowBackground">@color/palette_lavande_dark</item>
+        <item name="colorLectureText">#DAD8E0</item>
+        <item name="colorLectureTextSoft">#A09DA9</item>
+        <item name="colorLectureBackground">#1B1A1F</item>
+        <item name="colorLectureBackgroundDarker">#35333D</item>
+        <item name="colorLectureAccent">#BDB2D9</item>
+        <item name="colorSurface">#242329</item>
+        <item name="colorSurfaceSoft">#2E2C34</item>
+    </style>
+    <color name="palette_lavande_dark">#1B1A1F</color>
+    <style name="AelfPalette.Paper.Light" parent="">
+        <item name="colorAccent">#75592A</item>
+        <item name="colorPrimaryDark">#F3EAD8</item>
+        <item name="colorControlNormal">#3F3628</item>
+        <item name="actionMenuTextColor">#3F3628</item>
+        <item name="android:textColorPrimary">#3F3628</item>
+        <item name="android:textColorSecondary">#655A44</item>
+        <item name="android:colorBackground">#F3EAD8</item>
+        <item name="android:windowBackground">@color/palette_papier_light</item>
+        <item name="colorLectureText">#3F3628</item>
+        <item name="colorLectureTextSoft">#655A44</item>
+        <item name="colorLectureBackground">#F3EAD8</item>
+        <item name="colorLectureBackgroundDarker">#E0D4BC</item>
+        <item name="colorLectureAccent">#75592A</item>
+        <item name="colorSurface">#FAF4E7</item>
+        <item name="colorSurfaceSoft">#E9DEC8</item>
+    </style>
+    <color name="palette_papier_light">#F3EAD8</color>
+    <style name="AelfPalette.Paper.Dark" parent="">
+        <item name="colorAccent">#D0B57E</item>
+        <item name="colorPrimaryDark">#1D1A14</item>
+        <item name="colorControlNormal">#DDD5C4</item>
+        <item name="actionMenuTextColor">#DDD5C4</item>
+        <item name="android:textColorPrimary">#DDD5C4</item>
+        <item name="android:textColorSecondary">#A49B88</item>
+        <item name="android:colorBackground">#1D1A14</item>
+        <item name="android:windowBackground">@color/palette_papier_dark</item>
+        <item name="colorLectureText">#DDD5C4</item>
+        <item name="colorLectureTextSoft">#A49B88</item>
+        <item name="colorLectureBackground">#1D1A14</item>
+        <item name="colorLectureBackgroundDarker">#393327</item>
+        <item name="colorLectureAccent">#D0B57E</item>
+        <item name="colorSurface">#27231B</item>
+        <item name="colorSurfaceSoft">#312C22</item>
+    </style>
+    <color name="palette_papier_dark">#1D1A14</color>
+    <style name="AelfPalette.Stone.Light" parent="">
+        <item name="colorAccent">#4B5457</item>
+        <item name="colorPrimaryDark">#F4F4F3</item>
+        <item name="colorControlNormal">#2E3031</item>
+        <item name="actionMenuTextColor">#2E3031</item>
+        <item name="android:textColorPrimary">#2E3031</item>
+        <item name="android:textColorSecondary">#616364</item>
+        <item name="android:colorBackground">#F4F4F3</item>
+        <item name="android:windowBackground">@color/palette_pierre_light</item>
+        <item name="colorLectureText">#2E3031</item>
+        <item name="colorLectureTextSoft">#616364</item>
+        <item name="colorLectureBackground">#F4F4F3</item>
+        <item name="colorLectureBackgroundDarker">#DFDFDD</item>
+        <item name="colorLectureAccent">#4B5457</item>
+        <item name="colorSurface">#FCFCFB</item>
+        <item name="colorSurfaceSoft">#E9E9E7</item>
+    </style>
+    <color name="palette_pierre_light">#F4F4F3</color>
+    <style name="AelfPalette.Stone.Dark" parent="">
+        <item name="colorAccent">#B7C0C2</item>
+        <item name="colorPrimaryDark">#191A1A</item>
+        <item name="colorControlNormal">#D8D9D8</item>
+        <item name="actionMenuTextColor">#D8D9D8</item>
+        <item name="android:textColorPrimary">#D8D9D8</item>
+        <item name="android:textColorSecondary">#9D9F9F</item>
+        <item name="android:colorBackground">#191A1A</item>
+        <item name="android:windowBackground">@color/palette_pierre_dark</item>
+        <item name="colorLectureText">#D8D9D8</item>
+        <item name="colorLectureTextSoft">#9D9F9F</item>
+        <item name="colorLectureBackground">#191A1A</item>
+        <item name="colorLectureBackgroundDarker">#333535</item>
+        <item name="colorLectureAccent">#B7C0C2</item>
+        <item name="colorSurface">#222424</item>
+        <item name="colorSurfaceSoft">#2C2E2E</item>
+    </style>
+    <color name="palette_pierre_dark">#191A1A</color>
+</resources>

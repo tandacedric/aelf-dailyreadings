@@ -4,9 +4,12 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.View;
-import android.view.Window;
 import android.widget.Toast;
+
+import androidx.appcompat.app.ActionBar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import co.epitre.aelf_lectures.R;
 import co.epitre.aelf_lectures.base.BaseActivity;
@@ -26,6 +29,9 @@ public class SettingsActivity extends BaseActivity {
     public static final String KEY_PREF_PARTICIPATE_BETA = "pref_participate_beta";
     public static final String KEY_PREF_PARTICIPATE_NOCACHE = "pref_participate_nocache";
     public static final String KEY_PREF_PARTICIPATE_SERVER = "pref_participate_server";
+    public static final String KEY_PREF_REMINDERS = "pref_reminders";
+    public static final String KEY_PREF_VOICE = "pref_voice";
+    public static final String KEY_PREF_APPEARANCE = "pref_appearance";
     public static final String KEY_CONTACT_DEV = "contact_dev";
     public static final String KEY_APP_ABOUT = "app_about";
     public static final String KEY_APP_NEWS = "app_news";
@@ -41,17 +47,32 @@ public class SettingsActivity extends BaseActivity {
         // Call parent (handles night mode)
         super.onCreate(savedInstanceState);
 
-        // Register settings fragment
         setContentView(R.layout.activity_settings);
-        getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.preference_container, new MainPrefFragment())
-                .commit();
+        setSupportActionBar(findViewById(R.id.toolbar));
+        ActionBar actionBar = getSupportActionBar();
+        assert actionBar != null;
+        actionBar.setDisplayHomeAsUpEnabled(true);
 
-        // Android 15+: Set flags consistent with the main view to avoid hiding content behind the top system bar
-        Window window = getWindow();
-        View decorView = window.getDecorView();
-        decorView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LOW_PROFILE | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        // Do not hide anything behind the system bars
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root), (view, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+
+        // Register settings fragment, unless it was restored
+        if (savedInstanceState == null) {
+            getSupportFragmentManager()
+                    .beginTransaction()
+                    .replace(R.id.preference_container, new MainPrefFragment())
+                    .commit();
+        }
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        getOnBackPressedDispatcher().onBackPressed();
+        return true;
     }
 
     // Intercept crashes when opening intents from settings

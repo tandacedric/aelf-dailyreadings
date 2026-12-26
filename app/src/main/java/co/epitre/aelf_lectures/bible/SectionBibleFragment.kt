@@ -1,18 +1,13 @@
 package co.epitre.aelf_lectures.bible
 
 import android.app.SearchManager
-import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
@@ -20,6 +15,7 @@ import co.epitre.aelf_lectures.R
 import co.epitre.aelf_lectures.base.SectionFragment
 import co.epitre.aelf_lectures.bible.data.bible.BibleController
 import co.epitre.aelf_lectures.settings.SettingsActivity
+import co.epitre.aelf_lectures.shell.NavTab
 import androidx.core.net.toUri
 import androidx.core.content.edit
 
@@ -50,16 +46,12 @@ class SectionBibleFragment : SectionFragment() {
         // Inflate the layout for this fragment
         val view = inflater.inflate(R.layout.fragment_section_bible, container, false)
 
-        // Make sure to select the menu entry
-        drawerView.setCheckedItem(R.id.nav_bible)
-        setDrawerHeaderView(R.layout.navigation_drawer_header_bible)
-
         // Get fragment manager
         mFragmentManager = childFragmentManager
 
         // Load intent
         val intent = act.intent
-        val uri = intent.data
+        val uri = requestedUri
 
         // Load selected state
         if (initialized) {
@@ -93,7 +85,7 @@ class SectionBibleFragment : SectionFragment() {
             val path = uri.path
             when (path) {
                 null -> BibleBookFragment.newInstance(uri)
-                "/bible" -> BibleMenuFragment.newInstance(uri)
+                "/bible", "/bible/home" -> BibleMenuFragment.newInstance(uri)
                 "/search" -> BibleSearchFragment.newInstance(uri)
                 else -> BibleBookFragment.newInstance(uri)
             }
@@ -124,44 +116,6 @@ class SectionBibleFragment : SectionFragment() {
         }
         val uri = url.toUri()
         onLink(uri)
-    }
-
-    //
-    // Option menu
-    //
-
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-
-        // Inflate the menu; this adds items to the action bar
-        inflater.inflate(R.menu.toolbar_bible, menu)
-
-        // Associate searchable configuration with the SearchView
-        val act = activity ?: return
-
-        val searchManager = act.getSystemService(Context.SEARCH_SERVICE) as? SearchManager ?: return
-        val searchView = menu.findItem(R.id.action_search)?.actionView as? SearchView ?: return
-
-        searchView.setSearchableInfo(searchManager.getSearchableInfo(act.componentName))
-        searchView.maxWidth = Int.MAX_VALUE
-
-        // Directly open the search fragment when the search button is pressed unless on the search page
-        searchView.setOnSearchClickListener {
-            if (currentBibleFragment !is BibleSearchFragment) {
-                onSearch("")
-            }
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        val itemId = item.itemId
-
-        return if (itemId == R.id.action_share) {
-            onShare()
-        } else {
-            super.onOptionsItemSelected(item)
-        }
     }
 
     private val currentBibleFragment: BibleFragment?
@@ -200,11 +154,17 @@ class SectionBibleFragment : SectionFragment() {
     // Lifecycle
     //
 
+    override fun onStart() {
+        super.onStart()
+        // The pages of a book change this, see their own "onStart"
+        activity.shell.showNavigation(NavTab.BIBLE)
+    }
+
     override fun onPause() {
         val lastPage = getUri()
         val path = lastPage.path
 
-        if (path != null && path.startsWith("/bible/") && path != "/bible/home") {
+        if (path != null && path.startsWith("/bible/") && path.split("/").size == 4) {
             // Persist the last read location in a Bible Book
             settings?.edit {
                 this.putString(SettingsActivity.KEY_BIBLE_LAST_PAGE, lastPage.toString())
@@ -228,13 +188,7 @@ class SectionBibleFragment : SectionFragment() {
         // Build share message
         val message = "$title: $uri"
 
-        // Create the intent
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, message)
-            putExtra(Intent.EXTRA_SUBJECT, title)
-        }
-        startActivity(Intent.createChooser(intent, getString(R.string.action_share)))
+        activity.shareText(title, message)
 
         // All done !
         return true

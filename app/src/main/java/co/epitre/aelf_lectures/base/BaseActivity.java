@@ -2,15 +2,19 @@ package co.epitre.aelf_lectures.base;
 
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
 import co.epitre.aelf_lectures.R;
 import co.epitre.aelf_lectures.settings.SettingsActivity;
+import co.epitre.aelf_lectures.ui.Appearance;
 
 /**
  * Implement the common features between all activities:
@@ -36,12 +40,18 @@ public class BaseActivity extends AppCompatActivity implements
         // Install theme before anything else
         nightMode = this.shouldNightMode(this.getDesiredDisplayMode());
         this.setTheme(nightMode ? R.style.AelfAppThemeDark : R.style.AelfAppThemeLight);
+        Appearance.load(this);
+        this.getTheme().applyStyle(Appearance.paletteStyle(nightMode), true);
 
         // Register preference listener
         this.settings.registerOnSharedPreferenceChangeListener(this);
 
-        int flags = getWindow().getAttributes().flags;
-        Log.e(TAG, String.format("onCreate: %040x", flags));
+        // Draw behind the system bars. Their icons follow the theme of the application, which may
+        // not be the one of the system. Old devices can not draw dark icons at the bottom.
+        SystemBarStyle systemBarStyle = nightMode
+                ? SystemBarStyle.dark(Color.TRANSPARENT)
+                : SystemBarStyle.light(Color.TRANSPARENT, Color.argb(0x80, 0x1b, 0x1b, 0x1b));
+        EdgeToEdge.enable(this, systemBarStyle, systemBarStyle);
 
         // Call parent
         super.onCreate(savedInstanceState);
@@ -87,7 +97,16 @@ public class BaseActivity extends AppCompatActivity implements
 
         if (key.equals(SettingsActivity.KEY_PREF_DISP_NIGHT_MODE_V2)) {
             recreate();
+        } else if (Appearance.isAppearanceKey(key)) {
+            onAppearanceChanged();
         }
+    }
+
+    /**
+     * The colors or the font changed
+     */
+    protected void onAppearanceChanged() {
+        recreate();
     }
 
     /*

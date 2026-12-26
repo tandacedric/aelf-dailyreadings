@@ -3,102 +3,81 @@ package co.epitre.aelf_lectures.bible
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
-import androidx.fragment.app.FragmentManager
-import androidx.appcompat.app.ActionBar
-import androidx.appcompat.widget.SearchView
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.EaseOutBounce
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.text.HtmlCompat
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.ripple.RippleAlpha
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.RippleConfiguration
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.fragment.app.FragmentManager
 import co.epitre.aelf_lectures.LecturesActivity
-import co.epitre.aelf_lectures.R
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookEntryType
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookList
 import co.epitre.aelf_lectures.bible.data.bible.BibleController
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import co.epitre.aelf_lectures.ui.Aelf
+import co.epitre.aelf_lectures.ui.AelfTheme
+import co.epitre.aelf_lectures.ui.AelfType
+import co.epitre.aelf_lectures.ui.Huge
+import co.epitre.aelf_lectures.ui.Pill
+import co.epitre.aelf_lectures.ui.RoundIconButton
+import co.epitre.aelf_lectures.ui.Sheet
+import co.epitre.aelf_lectures.ui.SheetRow
+import co.epitre.aelf_lectures.ui.SmallCardShape
+import co.epitre.aelf_lectures.ui.SoftField
 import java.net.URLEncoder
-import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 data class BibleSearchResult(
     val title: String,
@@ -107,11 +86,31 @@ data class BibleSearchResult(
     val link: String
 )
 
-class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
+@Composable
+private fun SearchHeader(query: String, onQuery: (String) -> Unit, onBack: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        // Coming back from a result: the list matters more than the keyboard
+        if (query.isEmpty()) {
+            focus.requestFocus()
+        }
+    }
+    Row(Modifier.padding(start = 10.dp, end = 20.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        RoundIconButton(Huge.Back, "Retour", onBack)
+        SoftField(
+            query, onQuery, "Un mot, ou une référence : Jn 3, 16",
+            Modifier.padding(start = 4.dp).focusRequester(focus),
+            icon = Huge.Search,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() })
+        )
+    }
+}
 
-    private var actionBar: ActionBar? = null
+class BibleSearchFragment : BibleFragment() {
+
     private var activity: LecturesActivity? = null
-    private var mSearchView: SearchView? = null
 
     private var queryState = mutableStateOf("")
     private var sortState = mutableStateOf(BibleController.Sort.Relevance)
@@ -120,7 +119,6 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
     private var selectedBooksState = mutableStateOf<Set<String>>(emptySet())
     private var bookFilterState = mutableStateOf<List<String>?>(null)
     private var isFilterSheetVisibleState = mutableStateOf(false)
-    private var hasUriFilterState = mutableStateOf(false)
 
     private val backStackChangeListener = FragmentManager.OnBackStackChangedListener {
         if (isAdded) {
@@ -185,12 +183,6 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
         super.onCreateView(inflater, container, savedInstanceState)
 
         activity = requireActivity() as LecturesActivity
-        actionBar = activity?.supportActionBar
-
-        @Suppress("DEPRECATION")
-        setHasOptionsMenu(true)
-
-        actionBar?.title = title
 
         if (!initialized) {
             val args = savedInstanceState ?: arguments
@@ -211,9 +203,7 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
                 if (sectionsList != null) selectedSectionsState.value = sectionsList.toSet()
                 if (booksList != null) selectedBooksState.value = booksList.toSet()
 
-                if (savedInstanceState == null) {
-                    hasUriFilterState.value = args.getBoolean(BIBLE_SEARCH_HAS_URI_FILTER, false)
-                } else {
+                if (savedInstanceState != null) {
                     isFilterSheetVisibleState.value = savedInstanceState.getBoolean(BIBLE_SEARCH_FILTER_SHEET_VISIBLE, false)
                 }
             }
@@ -222,7 +212,7 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
+            setContent { AelfTheme {
                 val query by queryState
                 val sort by sortState
                 val selectedParts by selectedPartsState
@@ -230,7 +220,6 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
                 val selectedBooks by selectedBooksState
                 val bookFilter by bookFilterState
                 val isFilterSheetVisible by isFilterSheetVisibleState
-                val hasUriFilter by hasUriFilterState
                 var searchResults by remember { mutableStateOf<List<BibleSearchResult>>(emptyList()) }
 
                 LaunchedEffect(query, sort, bookFilter) {
@@ -243,6 +232,8 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
                     searchResults = results
                 }
 
+                Column(Modifier.fillMaxSize().background(Aelf.colors.background).statusBarsPadding()) {
+                SearchHeader(query, { queryState.value = it }, { activity?.onBackPressedDispatcher?.onBackPressed() })
                 BibleSearchScreen(
                     query = query,
                     sort = sort,
@@ -250,7 +241,6 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
                     initialSelectedParts = selectedParts,
                     initialSelectedSections = selectedSections,
                     initialSelectedBooks = selectedBooks,
-                    shouldPulseFilter = hasUriFilter,
                     onSortChanged = { newSort ->
                         sortState.value = newSort
                     },
@@ -267,7 +257,8 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
                     onOpenFilter = { openFilterSheet() },
                     onDismissFilter = { dismissFilterSheet() }
                 )
-            }
+                }
+            } }
         }
     }
 
@@ -323,52 +314,8 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
         return results
     }
 
-    @Suppress("OVERRIDE_DEPRECATION")
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-
-        val searchMenuItem = menu.findItem(R.id.action_search) ?: return
-        searchMenuItem.expandActionView()
-
-        val searchView = searchMenuItem.actionView as? SearchView ?: return
-        mSearchView = searchView
-        searchView.setIconifiedByDefault(false)
-        searchView.isSubmitButtonEnabled = false
-        searchView.setQuery(queryState.value, false)
-
-        searchView.setOnQueryTextListener(this)
-
-        searchMenuItem.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
-            override fun onMenuItemActionExpand(item: MenuItem): Boolean {
-                return false
-            }
-
-            override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
-                try {
-                    parentFragmentManager.popBackStack()
-                } catch (ignored: IllegalStateException) {
-                }
-                return false
-            }
-        })
-    }
-
-    override fun onQueryTextSubmit(query: String?): Boolean {
-        queryState.value = query ?: ""
-        val view = view ?: return true
-        val imm = activity?.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.hideSoftInputFromWindow(view.windowToken, 0)
-        return true
-    }
-
-    override fun onQueryTextChange(newText: String?): Boolean {
-        queryState.value = newText ?: ""
-        return true
-    }
-
     override fun onStart() {
         super.onStart()
-        mSearchView?.setOnQueryTextListener(this)
         try {
             parentFragmentManager.addOnBackStackChangedListener(backStackChangeListener)
         } catch (ignored: IllegalStateException) {
@@ -377,7 +324,6 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
 
     override fun onStop() {
         super.onStop()
-        mSearchView?.setOnQueryTextListener(null)
         try {
             parentFragmentManager.removeOnBackStackChangedListener(backStackChangeListener)
         } catch (ignored: IllegalStateException) {
@@ -431,7 +377,6 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
         private const val BIBLE_SEARCH_SECTIONS = "bibleSearchSections"
         private const val BIBLE_SEARCH_BOOKS = "bibleSearchBooks"
         private const val BIBLE_SEARCH_FILTER_SHEET_VISIBLE = "bibleSearchFilterSheetVisible"
-        private const val BIBLE_SEARCH_HAS_URI_FILTER = "bibleSearchHasUriFilter"
         private const val BACK_STACK_FILTER_SHEET = "bible_book_filter_sheet"
 
         @JvmStatic
@@ -447,7 +392,6 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
                     putStringArrayList(BIBLE_SEARCH_PARTS, ArrayList(parts))
                     putStringArrayList(BIBLE_SEARCH_SECTIONS, ArrayList(sections))
                     putStringArrayList(BIBLE_SEARCH_BOOKS, ArrayList(books))
-                    putBoolean(BIBLE_SEARCH_HAS_URI_FILTER, true)
                 }
             }
             fragment.arguments = args
@@ -456,7 +400,6 @@ class BibleSearchFragment : BibleFragment(), SearchView.OnQueryTextListener {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BibleSearchScreen(
     query: String = "",
@@ -471,8 +414,7 @@ fun BibleSearchScreen(
     onSelectionChanged: ((selectedParts: Set<String>, selectedSections: Set<String>, selectedBooks: Set<String>, flatBookRefs: List<String>?) -> Unit)? = null,
     isFilterSheetVisible: Boolean? = null,
     onOpenFilter: (() -> Unit)? = null,
-    onDismissFilter: (() -> Unit)? = null,
-    shouldPulseFilter: Boolean = false
+    onDismissFilter: (() -> Unit)? = null
 ) {
     val tree = remember { BibleTreeRepository.getTree() }
     var selectedParts by remember(initialSelectedParts) { mutableStateOf(initialSelectedParts) }
@@ -494,146 +436,65 @@ fun BibleSearchScreen(
         onSelectionChanged?.invoke(selectedParts, selectedSections, selectedBooks, calculatedFilter)
     }
 
-    val bgColor = getLectureBackgroundColor()
-    val dividerColor = getDividerColor()
-    val rippleConfiguration = RippleConfiguration(
-        color = getAccentColor(),
-        rippleAlpha = RippleAlpha(.20f, .20f, .20f, .20f)
-    )
+    Column(modifier.fillMaxSize()) {
+        SearchOptions(filterLabel, sort, handleOpenFilter, onSortChanged)
+        referenceTarget?.let { ReferenceRow(it) { onItemClick(it.link) } }
+        if (searchResults.isEmpty()) {
+            SearchHint(query, referenceTarget != null)
+        } else {
+            SearchResultsList(searchResults, onItemClick)
+        }
+    }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = 0.dp)
-            .clickable(enabled = false) {}
-    ) {
-        CompositionLocalProvider(LocalRippleConfiguration provides rippleConfiguration) {
-            Surface(color = bgColor, modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        FilterAndSortHeader(
-                            filterLabel = filterLabel,
-                            sort = sort,
-                            onOpenFilter = handleOpenFilter,
-                            onSortChanged = onSortChanged,
-                            shouldPulseFilter = shouldPulseFilter
-                        )
-                        HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-                        referenceTarget?.let { target ->
-                            ReferenceJumpBadge(
-                                target = target,
-                                onClick = { onItemClick(target.link) }
-                            )
-                        }
-
-                        SearchResultsList(
-                            results = searchResults,
-                            onItemClick = onItemClick
-                        )
-                    }
-
-                    if (showFilterSheet) {
-                        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                        val scope = rememberCoroutineScope()
-
-                        val animateAndDismiss = {
-                            scope.launch {
-                                sheetState.hide()
-                            }.invokeOnCompletion {
-                                if (!sheetState.isVisible) {
-                                    handleDismissFilter()
-                                }
-                            }
-                        }
-
-                        ModalBottomSheet(
-                            onDismissRequest = { handleDismissFilter() },
-                            sheetState = sheetState,
-                            dragHandle = { }
-                        ) {
-                            BibleBookFilterSheet(
-                                tree = tree,
-                                selectedParts = selectedParts,
-                                selectedSections = selectedSections,
-                                selectedBooks = selectedBooks,
-                                onSelectedPartsChange = { selectedParts = it },
-                                onSelectedSectionsChange = { selectedSections = it },
-                                onSelectedBooksChange = { selectedBooks = it },
-                                onDismiss = { animateAndDismiss() }
-                            )
-                        }
-                    }
-                }
-            }
+    if (showFilterSheet) {
+        Sheet("Livres", { handleDismissFilter() }, isScrollable = false) {
+            BibleBookFilterSheet(
+                tree = tree,
+                selectedParts = selectedParts,
+                selectedSections = selectedSections,
+                selectedBooks = selectedBooks,
+                onSelectedPartsChange = { selectedParts = it },
+                onSelectedSectionsChange = { selectedSections = it },
+                onSelectedBooksChange = { selectedBooks = it }
+            )
         }
     }
 }
 
 @Composable
-private fun FilterAndSortHeader(
+private fun SearchOptions(
     filterLabel: String,
     sort: BibleController.Sort,
     onOpenFilter: () -> Unit,
-    onSortChanged: (BibleController.Sort) -> Unit,
-    modifier: Modifier = Modifier,
-    shouldPulseFilter: Boolean = false
+    onSortChanged: (BibleController.Sort) -> Unit
 ) {
-    val accentColor = getAccentColor()
-    val lectureBgColor = getLectureBackgroundColor()
-
-    val pulseAlpha = remember { Animatable(0f) }
-
-    LaunchedEffect(shouldPulseFilter) {
-        if (shouldPulseFilter) {
-            delay(150.milliseconds)
-            pulseAlpha.animateTo(0.20f, animationSpec = tween(300))
-            pulseAlpha.animateTo(0f, animationSpec = tween(1000, easing = EaseOutBounce))
-        }
-    }
-
-    val buttonBgColor = if (pulseAlpha.value > 0f) {
-        accentColor.copy(alpha = pulseAlpha.value)
-    } else {
-        lectureBgColor
-    }
-
-    Column(
-        modifier = modifier
+    var isSortVisible by remember { mutableStateOf(false) }
+    Row(
+        Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Surface(
-            onClick = onOpenFilter,
-            modifier = Modifier
-                .width(320.dp)
-                .height(32.dp),
-            shape = RectangleShape,
-            color = buttonBgColor,
-            border = BorderStroke(1.dp, accentColor)
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Text(
-                    text = filterLabel,
-                    color = accentColor,
-                    fontSize = 14.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-        }
-
-        SortBar(
-            sort = sort,
-            onSortChanged = onSortChanged
-        )
+        Pill(filterLabel, onOpenFilter, Modifier.weight(1f, fill = false), icon = Huge.Tune)
+        Pill(if (sort == BibleController.Sort.Bible) "Ordre biblique" else "Pertinence", { isSortVisible = true }, icon = Huge.Sort)
     }
+    if (isSortVisible) {
+        Sheet("Ranger les résultats", { isSortVisible = false }) { close ->
+            SheetRow("Pertinence", { close { onSortChanged(BibleController.Sort.Relevance) } }, Huge.Idea, "Les textes les plus proches de ta recherche", sort == BibleController.Sort.Relevance)
+            SheetRow("Ordre biblique", { close { onSortChanged(BibleController.Sort.Bible) } }, Huge.Bible, "De la Genèse à l’Apocalypse", sort == BibleController.Sort.Bible)
+        }
+    }
+}
+
+@Composable
+private fun SearchHint(query: String, hasReference: Boolean) {
+    if (hasReference) {
+        return
+    }
+    Text(
+        if (query.trim().length < 3) "Cherche un mot qui te trotte dans la tête, ou va droit à un passage avec sa référence." else "Aucun texte ne correspond à « ${query.trim()} ».",
+        style = AelfType.body, color = Aelf.colors.inkSoft, modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)
+    )
 }
 
 @Composable
@@ -644,69 +505,17 @@ internal fun BibleBookFilterSheet(
     selectedBooks: Set<String>,
     onSelectedPartsChange: (Set<String>) -> Unit,
     onSelectedSectionsChange: (Set<String>) -> Unit,
-    onSelectedBooksChange: (Set<String>) -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    onSelectedBooksChange: (Set<String>) -> Unit
 ) {
-    val textColor = getLectureTextColor()
-    val accentColor = getAccentColor()
-    val dividerColor = getDividerColor()
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .fillMaxHeight(0.85f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Fermer",
-                    tint = textColor
-                )
-            }
-
-            Spacer(modifier = Modifier.width(4.dp))
-
-            Text(
-                text = "Livres",
-                color = textColor,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-
-            if (selectedParts.isNotEmpty() || selectedSections.isNotEmpty() || selectedBooks.isNotEmpty()) {
-                Text(
-                    text = "Effacer",
-                    color = accentColor,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .clickable {
-                            onSelectedPartsChange(emptySet())
-                            onSelectedSectionsChange(emptySet())
-                            onSelectedBooksChange(emptySet())
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+    Column(Modifier.fillMaxWidth().fillMaxHeight(0.78f)) {
+        if (selectedParts.isNotEmpty() || selectedSections.isNotEmpty() || selectedBooks.isNotEmpty()) {
+            Pill("Toute la Bible", {
+                onSelectedPartsChange(emptySet())
+                onSelectedSectionsChange(emptySet())
+                onSelectedBooksChange(emptySet())
+            }, Modifier.padding(bottom = 8.dp), icon = Huge.Refresh)
         }
-
-        HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(
-                top = 8.dp,
-                bottom = 24.dp
-            )
-        ) {
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 for (part in tree) {
                     val isPartChecked = selectedParts.contains(part.id)
 
@@ -758,7 +567,7 @@ internal fun BibleBookFilterSheet(
                                     book = book,
                                     isChecked = isBookChecked,
                                     isEnabled = isBookEnabled,
-                                    indentationDp = 52.dp,
+                                    indentation = 56.dp,
                                     onToggle = {
                                         if (isBookEnabled) {
                                             val next = selectedBooks.toMutableSet()
@@ -784,7 +593,7 @@ internal fun BibleBookFilterSheet(
                                 book = book,
                                 isChecked = isBookChecked,
                                 isEnabled = isBookEnabled,
-                                indentationDp = 32.dp,
+                                indentation = 28.dp,
                                 onToggle = {
                                     if (isBookEnabled) {
                                         val next = selectedBooks.toMutableSet()
@@ -805,116 +614,43 @@ internal fun BibleBookFilterSheet(
     }
 
 @Composable
-private fun TreePartRow(
-    part: BibleTreePart,
-    isChecked: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val textColor = getLectureTextColor()
-    val accentColor = getAccentColor()
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onToggle() }
-            .padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Checkbox(
-            checked = isChecked,
-            onCheckedChange = { onToggle() },
-            colors = CheckboxDefaults.colors(
-                checkedColor = accentColor,
-                checkmarkColor = getLectureBackgroundColor()
-            )
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = part.name,
-            color = textColor,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
+private fun TreePartRow(part: BibleTreePart, isChecked: Boolean, onToggle: () -> Unit) =
+    TreeRow(part.name, AelfType.section, isChecked, true, 0.dp, onToggle)
 
 @Composable
-private fun TreeSectionRow(
-    section: BibleTreeSection,
-    isChecked: Boolean,
-    isEnabled: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val textColor = getLectureTextColor()
-    val accentColor = getAccentColor()
-    val effectiveTextColor = if (isEnabled) textColor else textColor.copy(alpha = 0.5f)
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = isEnabled) { onToggle() }
-            .padding(start = 28.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Checkbox(
-            checked = isChecked,
-            enabled = isEnabled,
-            onCheckedChange = { if (isEnabled) onToggle() },
-            colors = CheckboxDefaults.colors(
-                checkedColor = accentColor,
-                checkmarkColor = getLectureBackgroundColor(),
-                disabledCheckedColor = accentColor.copy(alpha = 0.5f)
-            )
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = section.name,
-            color = effectiveTextColor,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
+private fun TreeSectionRow(section: BibleTreeSection, isChecked: Boolean, isEnabled: Boolean, onToggle: () -> Unit) =
+    TreeRow(section.name, AelfType.label, isChecked, isEnabled, 28.dp, onToggle)
 
 @Composable
-private fun TreeBookRow(
-    book: BibleTreeBook,
-    isChecked: Boolean,
-    isEnabled: Boolean,
-    indentationDp: Dp,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val textColor = getLectureTextColor()
-    val accentColor = getAccentColor()
-    val effectiveTextColor = if (isEnabled) textColor else textColor.copy(alpha = 0.5f)
+private fun TreeBookRow(book: BibleTreeBook, isChecked: Boolean, isEnabled: Boolean, indentation: Dp, onToggle: () -> Unit) =
+    TreeRow(book.name, AelfType.body, isChecked, isEnabled, indentation, onToggle)
 
+@Composable
+private fun TreeRow(name: String, style: TextStyle, isChecked: Boolean, isEnabled: Boolean, indentation: Dp, onToggle: () -> Unit) {
+    val colors = Aelf.colors
     Row(
-        modifier = modifier
+        Modifier
             .fillMaxWidth()
-            .clickable(enabled = isEnabled) { onToggle() }
-            .padding(start = indentationDp, end = 16.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(SmallCardShape)
+            .toggleable(isChecked, enabled = isEnabled, role = Role.Checkbox, onValueChange = { onToggle() })
+            .alpha(if (isEnabled) 1f else 0.55f)
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(start = indentation, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Checkbox(
-            checked = isChecked,
-            enabled = isEnabled,
-            onCheckedChange = { if (isEnabled) onToggle() },
-            colors = CheckboxDefaults.colors(
-                checkedColor = accentColor,
-                checkmarkColor = getLectureBackgroundColor(),
-                disabledCheckedColor = accentColor.copy(alpha = 0.5f)
-            )
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = book.name,
-            color = effectiveTextColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Normal
-        )
+        Box(
+            Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(if (isChecked) colors.accent else colors.surfaceSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isChecked) {
+                Icon(Huge.Check, null, tint = colors.onAccent, modifier = Modifier.size(16.dp))
+            }
+        }
+        Text(name, style = style, color = colors.ink)
     }
 }
 
@@ -1154,119 +890,12 @@ private fun getBookLabel(bookName: String): String {
 }
 
 @Composable
-private fun SortBar(
-    sort: BibleController.Sort,
-    onSortChanged: (BibleController.Sort) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val accentColor = getAccentColor()
-    val lectureBgColor = getLectureBackgroundColor()
-
-    val indicatorOffset by animateDpAsState(
-        targetValue = if (sort == BibleController.Sort.Bible) 0.dp else 160.dp,
-        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-        label = "sortIndicatorOffset"
-    )
-
-    val bibleTextColor by animateColorAsState(
-        targetValue = if (sort == BibleController.Sort.Bible) lectureBgColor else accentColor,
-        animationSpec = tween(durationMillis = 250),
-        label = "bibleTextColor"
-    )
-
-    val relevanceTextColor by animateColorAsState(
-        targetValue = if (sort == BibleController.Sort.Relevance) lectureBgColor else accentColor,
-        animationSpec = tween(durationMillis = 250),
-        label = "relevanceTextColor"
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier
-                .width(320.dp)
-                .height(32.dp),
-            shape = RectangleShape,
-            color = lectureBgColor,
-            border = BorderStroke(1.dp, accentColor)
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                // Sliding background indicator
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorOffset)
-                        .width(160.dp)
-                        .height(32.dp)
-                        .background(accentColor)
-                )
-
-                // Middle divider
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .width(1.dp)
-                        .height(32.dp)
-                        .background(accentColor)
-                )
-
-                // Clickable options layer
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .width(160.dp)
-                            .height(32.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { onSortChanged(BibleController.Sort.Bible) }
-                            )
-                    ) {
-                        Text(
-                            text = "Ordre Biblique",
-                            color = bibleTextColor,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .width(160.dp)
-                            .height(32.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { onSortChanged(BibleController.Sort.Relevance) }
-                            )
-                    ) {
-                        Text(
-                            text = "Pertinence",
-                            color = relevanceTextColor,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun SearchResultsList(
     results: List<BibleSearchResult>,
     onItemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState()
 ) {
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
     LaunchedEffect(results) {
         if (results.isNotEmpty()) {
             listState.scrollToItem(0)
@@ -1277,10 +906,12 @@ private fun SearchResultsList(
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
-            bottom = 8.dp + bottomInset
-        )
+            start = 20.dp,
+            end = 20.dp,
+            top = 8.dp,
+            bottom = 28.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(
             items = results,
@@ -1295,57 +926,25 @@ private fun SearchResultsList(
 }
 
 @Composable
-private fun SearchResultItem(
-    result: BibleSearchResult,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val lectureBgColor = getLectureBackgroundColor()
-    val accentColor = getAccentColor()
-    val textColor = getLectureTextColor()
-    val dividerColor = getDividerColor()
-
-    Surface(
-        onClick = onClick,
-        color = lectureBgColor,
+private fun SearchResultItem(result: BibleSearchResult, onClick: () -> Unit) {
+    val colors = Aelf.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(SmallCardShape)
+            .background(colors.surface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Text(
-                    text = result.title,
-                    color = accentColor,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Normal,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = result.reference,
-                    color = textColor,
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.End
-                )
-            }
-
-            if (result.snippetHtml.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(7.dp))
-                HtmlText(
-                    html = result.snippetHtml,
-                    color = textColor,
-                    fontSize = 14.sp
-                )
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(result.title, style = AelfType.label, color = colors.ink, modifier = Modifier.weight(1f))
+            Text(result.reference, style = AelfType.label, color = colors.accent)
+        }
+        if (result.snippetHtml.isNotEmpty()) {
+            HtmlText(html = result.snippetHtml, color = colors.inkSoft, fontSize = 15.sp)
         }
     }
-    HorizontalDivider(color = dividerColor, thickness = 1.dp)
 }
 
 @Composable
@@ -1366,42 +965,6 @@ private fun HtmlText(
     )
 }
 
-@Composable
-private fun getLectureBackgroundColor(): Color {
-    return if (isSystemInDarkTheme()) {
-        colorResource(R.color.dark_aelf_lecture_background)
-    } else {
-        colorResource(R.color.light_aelf_lecture_background)
-    }
-}
-
-@Composable
-private fun getLectureTextColor(): Color {
-    return if (isSystemInDarkTheme()) {
-        colorResource(R.color.dark_aelf_lecture_text)
-    } else {
-        colorResource(R.color.light_aelf_lecture_text)
-    }
-}
-
-@Composable
-private fun getAccentColor(): Color {
-    return if (isSystemInDarkTheme()) {
-        colorResource(R.color.dark_aelf_accent)
-    } else {
-        colorResource(R.color.light_aelf_accent)
-    }
-}
-
-@Composable
-private fun getDividerColor(): Color {
-    return if (isSystemInDarkTheme()) {
-        Color(0xFF3B3C42)
-    } else {
-        colorResource(R.color.light_aelf_lecture_background_darker)
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun BibleSearchScreenPreview() {
@@ -1419,24 +982,6 @@ private fun BibleSearchScreenPreview() {
         onSortChanged = {},
         onItemClick = {}
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun BibleBookFilterSheetPreview() {
-    val tree = remember { BibleTreeRepository.getTree() }
-    Surface(color = getLectureBackgroundColor()) {
-        BibleBookFilterSheet(
-            tree = tree,
-            selectedParts = emptySet(),
-            selectedSections = emptySet(),
-            selectedBooks = emptySet(),
-            onSelectedPartsChange = {},
-            onSelectedSectionsChange = {},
-            onSelectedBooksChange = {},
-            onDismiss = {}
-        )
-    }
 }
 
 data class BibleReferenceTarget(
@@ -1596,41 +1141,23 @@ private fun formatVerseExpression(versesExpr: String): String {
     return "$prefix $joined"
 }
 
+/** What was typed is a reference: go there at once */
 @Composable
-private fun ReferenceJumpBadge(
-    target: BibleReferenceTarget,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val accentColor = getAccentColor()
-    val buttonBgColor = getLectureBackgroundColor()
-
-    Box(
-        modifier = modifier
+private fun ReferenceRow(target: BibleReferenceTarget, onClick: () -> Unit) {
+    val colors = Aelf.colors
+    Row(
+        Modifier
+            .padding(horizontal = 20.dp, vertical = 8.dp)
             .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 16.dp),
-        contentAlignment = Alignment.Center
+            .clip(SmallCardShape)
+            .background(colors.tint)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(16.dp),
-            color = buttonBgColor,
-            border = BorderStroke(1.dp, accentColor)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "Accéder à ${target.displayRef}",
-                    color = accentColor,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        Icon(Huge.Bible, null, tint = colors.accent, modifier = Modifier.size(22.dp))
+        Text("Ouvrir ${target.displayRef}", style = AelfType.label, color = colors.ink, modifier = Modifier.weight(1f))
+        Icon(Huge.Forward, null, tint = colors.accent, modifier = Modifier.size(20.dp))
     }
 }
-

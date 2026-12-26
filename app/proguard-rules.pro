@@ -1,8 +1,7 @@
 -keep class org.sqlite.** { *; }
 -keep class org.sqlite.database.** { *; }
 
-# Keep the tab strip
--keep class com.google.android.material.tabs.TabLayout { *; }
+# Keep the pager
 -keep class androidx.viewpager.** { *; }
 
 # Keep the classes for reflection

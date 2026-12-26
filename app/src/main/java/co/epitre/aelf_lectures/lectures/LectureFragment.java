@@ -2,9 +2,14 @@ package co.epitre.aelf_lectures.lectures;
 
 import android.os.Bundle;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import co.epitre.aelf_lectures.components.ReadingFragment;
 import co.epitre.aelf_lectures.lectures.data.office.Lecture;
 import co.epitre.aelf_lectures.lectures.data.office.LectureVariants;
+import co.epitre.aelf_lectures.library.LibraryItem;
+import co.epitre.aelf_lectures.library.Readings;
 
 /**
  * "Lecture" renderer
@@ -19,6 +24,29 @@ public class LectureFragment extends ReadingFragment {
     public static final String ARG_VARIANT = "variant";
     public static final String ARG_WHAT = "office";
     public static final String ARG_WHEN = "date";
+
+    @Nullable
+    @Override
+    protected String getReadingKey() {
+        Bundle args = getArguments();
+        SectionLecturesFragment parent = (SectionLecturesFragment)getParentFragment();
+        if (args == null || parent == null) {
+            return null;
+        }
+        return parent.getReadingKey(args.getInt(ARG_POSITION));
+    }
+
+    @Nullable
+    @Override
+    protected LibraryItem createPassage(@NonNull String text, int firstVerse, int lastVerse) {
+        Bundle args = getArguments();
+        SectionLecturesFragment parent = (SectionLecturesFragment)getParentFragment();
+        if (args == null || parent == null) {
+            return null;
+        }
+        LibraryItem reading = parent.getReadingItem(args.getInt(ARG_POSITION));
+        return reading == null ? null : Readings.passage(reading, text);
+    }
 
     @Override
     protected void loadText() {
@@ -52,13 +80,16 @@ public class LectureFragment extends ReadingFragment {
         htmlString.append("<link href=\"");
         htmlString.append(getThemeCss());
         htmlString.append("\" type=\"text/css\" rel=\"stylesheet\" media=\"screen\" />");
-        htmlString.append("<style>");
-        htmlString.append(getAccessibilityCss());
+        htmlString.append("<style id=\"page-css\">");
+        htmlString.append(getPageCss());
         htmlString.append("</style>");
         htmlString.append("</head>");
         htmlString.append("<body>");
-        htmlString.append(lecture.toHtml());
+        htmlString.append(Readings.pageHtml(parent.getOfficeType(), lecture));
+        htmlString.append(getNextPageHtml(parent.getNextPageTitle(position)));
         htmlString.append("<script src=\"js/lecture.js\" charset=\"utf-8\"></script>\n");
+        htmlString.append("<script src=\"js/copy.js\" charset=\"utf-8\"></script>\n");
+        htmlString.append("<script src=\"js/speech.js\" charset=\"utf-8\"></script>\n");
         htmlString.append("</body></html>");
 
         String reading = htmlString.toString();

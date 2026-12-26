@@ -38,11 +38,16 @@
 
     <!-- Toolbar buttons -->
     <string name="action_calendar">Date</string>
+    <string name="action_copy">Copier le texte</string>
     <string name="action_share">Partager</string>
     <string name="action_sync_settings">Paramètres</string>
     <string name="action_sync_do">Synchroniser</string>
     <string name="action_refresh">Rafraîchir</string>
     <string name="action_about">À propos</string>
+
+    <!-- Copy feedback -->
+    <string name="copy_done">Texte copié</string>
+    <string name="copy_failed">Aucun texte à copier</string>
 
     <!-- Context menu buttons -->
     <string name="action_bookmark_add">Ajouter un signet</string>
@@ -105,4 +110,22 @@
     <string name="shortcut_bible_label">Lire la Bible</string>
     <string name="shortcut_search_label">Rechercher dans la Bible</string>
 
+
+    <string name="title_settings">Réglages</string>
+    <string name="pref_reminders_title">Mes rappels</string>
+    <string name="pref_appearance_title">Couleurs, police et taille du texte</string>
+    <string name="pref_appearance_summary">Pour lire sans te fatiguer les yeux</string>
+    <string name="pref_voice_title">La voix qui lit</string>
+    <string name="pref_voice_summary">Choisir la voix et la vitesse de lecture</string>
+    <string name="pref_reminders_summary">Recevoir l’Évangile du jour, être invité à prier…</string>
+
+    <!-- Actions on the selected text -->
+    <string name="action_passage_favorite">Favori</string>
+    <string name="action_passage_to_read">À lire</string>
+    <string name="action_passage_note">Noter</string>
+    <string name="action_passage_listen">Écouter</string>
+    <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
+    <string name="go_on">Continuer</string>
+    <string name="drop">Purger</string>
 </resources>

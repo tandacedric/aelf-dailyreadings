@@ -6,12 +6,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.ActionBar
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import co.epitre.aelf_lectures.LecturesActivity
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookList
 import co.epitre.aelf_lectures.bible.ui.BibleMenuScreen
+import co.epitre.aelf_lectures.ui.AelfTheme
 
 class BibleMenuFragment : BibleFragment() {
 
@@ -26,11 +26,6 @@ class BibleMenuFragment : BibleFragment() {
         super.onCreateView(inflater, container, savedInstanceState)
 
         val activity = requireActivity() as LecturesActivity
-        val actionBar: ActionBar? = activity.supportActionBar
-        actionBar?.title = "Bible de la liturgie"
-
-        setHasOptionsMenu(true)
-
         val args = arguments
         initialBiblePartId = args?.getInt(BIBLE_PART_ID, 0) ?: 0
         currentPageState = initialBiblePartId
@@ -38,16 +33,17 @@ class BibleMenuFragment : BibleFragment() {
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                BibleMenuScreen(
+                AelfTheme { BibleMenuScreen(
                     initialBiblePartId = initialBiblePartId,
                     onPageChanged = { page ->
                         currentPageState = page
                     },
+                    onSearch = { (parentFragment as? SectionBibleFragment)?.onSearch("") },
                     onItemClick = { link ->
                         val act = activity as? LecturesActivity
                         act?.onIntent(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
                     }
-                )
+                ) }
             }
         }
     }

@@ -26,12 +26,12 @@ enum class BibleBookmarkColor(
     val darkHighlightHex: String,
     val darkIconHex: String,
 ) {
-    YELLOW("yellow", "Jaune", "#F6E06E", "#D4A000", "#4A4119", "#FDE047"),
-    ORANGE("orange", "Orange", "#F7C59F", "#D84315", "#4F2D1A", "#FB923C"),
-    PINK("pink", "Rose", "#F5B8CE", "#C2185B", "#4D2236", "#F472B6"),
-    PURPLE("purple", "Violet", "#D3C0F5", "#6A1B9A", "#362652", "#C084FC"),
-    BLUE("blue", "Bleu", "#B3D9F7", "#1565C0", "#1C3954", "#7DD3FC"),
-    GREEN("green", "Vert", "#B8E2B8", "#2E7D32", "#1D422A", "#6EE7B7");
+    YELLOW("yellow", "Jaune", "#EFE2A6", "#D4A000", "#4A4119", "#FDE047"),
+    ORANGE("orange", "Orange", "#EFD3B8", "#D84315", "#4B3323", "#FB923C"),
+    PINK("pink", "Rose", "#EBCDD5", "#C2185B", "#4A2C39", "#F472B6"),
+    PURPLE("purple", "Violet", "#D9CEE6", "#6A1B9A", "#3A2F4F", "#C084FC"),
+    BLUE("blue", "Bleu", "#C6DAE8", "#1565C0", "#253E52", "#7DD3FC"),
+    GREEN("green", "Vert", "#CBDFC3", "#2E7D32", "#2B4330", "#6EE7B7");
 
     /** Highlight background hex for the WebView, per theme. */
     fun highlightHex(isDark: Boolean): String = if (isDark) darkHighlightHex else lightHighlightHex

@@ -9,6 +9,8 @@ import android.view.MenuItem;
 import android.webkit.WebView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 
 import org.json.JSONArray;
 
@@ -20,11 +22,12 @@ import co.epitre.aelf_lectures.bible.data.bookmark.BibleBookmarkRepository;
 import co.epitre.aelf_lectures.bible.data.bookmark.BibleBookmarkWebBridge;
 import co.epitre.aelf_lectures.bible.data.bible.BibleBook;
 import co.epitre.aelf_lectures.bible.data.bible.BibleBookChapter;
-import co.epitre.aelf_lectures.components.AelfWebView;
 import co.epitre.aelf_lectures.components.ReadingFragment;
+import co.epitre.aelf_lectures.library.LibraryItem;
+import co.epitre.aelf_lectures.library.Readings;
 
 
-public class BibleChapterFragment extends ReadingFragment implements AelfWebView.ContextMenuListener {
+public class BibleChapterFragment extends ReadingFragment {
     private static final String TAG = "BibleChapterFragment";
 
     /**
@@ -47,18 +50,12 @@ public class BibleChapterFragment extends ReadingFragment implements AelfWebView
                     webBridge,
                     BibleBookmarkWebBridge.INTERFACE_NAME
             );
-            if (webView instanceof AelfWebView) {
-                ((AelfWebView) webView).registerContextMenuListener(this);
-            }
         }
     }
 
     @Override
     protected void onWebViewDestroyed(@NonNull WebView webView) {
         super.onWebViewDestroyed(webView);
-        if (webView instanceof AelfWebView) {
-            ((AelfWebView) webView).registerContextMenuListener(null);
-        }
         webView.removeJavascriptInterface(BibleBookmarkWebBridge.INTERFACE_NAME);
         webBridge = null;
     }
@@ -67,22 +64,12 @@ public class BibleChapterFragment extends ReadingFragment implements AelfWebView
     public boolean onContextMenuCreate(ActionMode mode, Menu menu) {
         MenuInflater inflater = mode.getMenuInflater();
         inflater.inflate(R.menu.context_bible, menu);
-        return true;
+        return super.onContextMenuCreate(mode, menu);
     }
 
     @Override
     public boolean onContextMenuPrepare(ActionMode mode, Menu menu) {
-        // Remove "Translate" / "Traduire" if present
-        for (int i = menu.size() - 1; i >= 0; i--) {
-            MenuItem item = menu.getItem(i);
-            CharSequence title = item.getTitle();
-            if (title != null) {
-                String titleStr = title.toString().toLowerCase();
-                if (titleStr.contains("translate") || titleStr.contains("traduire")) {
-                    menu.removeItem(item.getItemId());
-                }
-            }
-        }
+        super.onContextMenuPrepare(mode, menu);
 
         // Remove "Select all" (android.R.id.selectAll) to place bookmark button on main bar
         MenuItem selectAllItem = menu.findItem(android.R.id.selectAll);
@@ -124,7 +111,7 @@ public class BibleChapterFragment extends ReadingFragment implements AelfWebView
             mode.finish();
             return true;
         }
-        return false;
+        return super.onContextMenuItemClicked(mode, item);
     }
 
     @Override
@@ -132,6 +119,26 @@ public class BibleChapterFragment extends ReadingFragment implements AelfWebView
         if (mWebView != null) {
             mWebView.evaluateJavascript("window.AelfBookmarks.cancelEditing();", null);
         }
+    }
+
+    @Nullable
+    @Override
+    protected String getReadingKey() {
+        Bundle args = getArguments();
+        if (args == null) {
+            return null;
+        }
+        return Readings.chapterKey(args.getString(ARG_BOOK_REF, ""), args.getString(ARG_CHAPTER, ""));
+    }
+
+    @Nullable
+    @Override
+    protected LibraryItem createPassage(@NonNull String text, int firstVerse, int lastVerse) {
+        Bundle args = getArguments();
+        if (args == null) {
+            return null;
+        }
+        return Readings.passage(args.getString(ARG_BOOK_REF, ""), args.getString(ARG_CHAPTER, ""), text, firstVerse, lastVerse);
     }
 
     @Override
@@ -196,11 +203,15 @@ public class BibleChapterFragment extends ReadingFragment implements AelfWebView
         htmlString.append("<link href=\"");
         htmlString.append(getThemeCss());
         htmlString.append("\" type=\"text/css\" rel=\"stylesheet\" media=\"screen\" />");
-        htmlString.append("<style>");
-        htmlString.append(getAccessibilityCss());
+        htmlString.append("<style id=\"page-css\">");
+        htmlString.append(getPageCss());
         htmlString.append("</style>");
-        htmlString.append("</head><body>");
+        htmlString.append("</head><body class=\"bible-chapter\">");
         htmlString.append(body);
+        Fragment parent = getParentFragment();
+        if (parent instanceof BibleBookFragment) {
+            htmlString.append(getNextPageHtml(((BibleBookFragment) parent).getNextPageTitle(chapter)));
+        }
         htmlString.append("<script>");
         htmlString.append("var highlight=").append(org.json.JSONObject.quote(highlight)).append(";\n");
         htmlString.append("var reference=").append(org.json.JSONObject.quote(reference)).append(";\n");
@@ -212,6 +223,8 @@ public class BibleChapterFragment extends ReadingFragment implements AelfWebView
         htmlString.append("<script src=\"js/mark.8.11.1.min.js\" charset=\"utf-8\"></script>\n");
         htmlString.append("<script src=\"js/chapter.js\" charset=\"utf-8\"></script>\n");
         htmlString.append("<script src=\"js/bookmarks.js\" charset=\"utf-8\"></script>\n");
+        htmlString.append("<script src=\"js/copy.js\" charset=\"utf-8\"></script>\n");
+        htmlString.append("<script src=\"js/speech.js\" charset=\"utf-8\"></script>\n");
         htmlString.append("</body></html>");
 
         // Build history URL
