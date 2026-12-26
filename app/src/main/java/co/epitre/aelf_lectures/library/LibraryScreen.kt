@@ -39,6 +39,8 @@ import co.epitre.aelf_lectures.LecturesActivity
 import co.epitre.aelf_lectures.base.open
 import co.epitre.aelf_lectures.highlights.HighlightsScreen
 import co.epitre.aelf_lectures.highlights.rememberHighlights
+import co.epitre.aelf_lectures.gospel.UnreadRow
+import co.epitre.aelf_lectures.home.Meditation
 import co.epitre.aelf_lectures.shell.Links
 import co.epitre.aelf_lectures.speech.Speech
 import co.epitre.aelf_lectures.ui.Aelf
@@ -103,6 +105,7 @@ private fun ToRead(activity: LecturesActivity) {
     val toRead = Library.toRead
     val done = Library.done
     if (toRead.isEmpty() && done.isEmpty()) {
+        UnreadRow(activity, Modifier.padding(horizontal = 24.dp))
         Empty(
             activity,
             Huge.Bookmark,
@@ -112,6 +115,9 @@ private fun ToRead(activity: LecturesActivity) {
         return
     }
     Cards {
+        if (Meditation.unreadDays.isNotEmpty()) {
+            item(key = "unread") { UnreadRow(activity) }
+        }
         if (toRead.isEmpty()) {
             item(key = "all-done") {
                 Text(

@@ -13,7 +13,7 @@ function get_displayed_text(title) {
     container.innerHTML = document.body.innerHTML;
 
     // Remove what is not part of the text
-    var ignored = container.querySelectorAll('script, .app-office-navigation' + (title ? ', .book-name' : ''));
+    var ignored = container.querySelectorAll('script, .app-office-navigation, .next-page, .gospel-end' + (title ? ', .book-name' : ''));
     for (i = 0; i < ignored.length; i++) {
         ignored[i].parentNode.removeChild(ignored[i]);
     }
@@ -58,7 +58,7 @@ function get_selected_passage() {
     container.style.position = 'absolute';
     container.style.left = '-10000px';
     container.appendChild(range.cloneContents());
-    var ignored = container.querySelectorAll('script, .verse, [aria-hidden="true"], .app-office-navigation');
+    var ignored = container.querySelectorAll('script, .verse, [aria-hidden="true"], .app-office-navigation, .next-page, .gospel-end');
     for (i = 0; i < ignored.length; i++) {
         ignored[i].parentNode.removeChild(ignored[i]);
     }

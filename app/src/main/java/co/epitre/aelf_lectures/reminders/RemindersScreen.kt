@@ -67,6 +67,7 @@ import co.epitre.aelf_lectures.ui.SectionTitle
 import co.epitre.aelf_lectures.ui.Sheet
 import co.epitre.aelf_lectures.ui.TimeWheel
 import co.epitre.aelf_lectures.ui.Toggle
+import java.util.Calendar
 
 @Composable
 fun RemindersScreen(activity: LecturesActivity) {
@@ -75,10 +76,12 @@ fun RemindersScreen(activity: LecturesActivity) {
     var edited by remember { mutableStateOf<Reminder?>(null) }
     var canNotify by remember { mutableStateOf(Reminders.canNotify(context)) }
     var canBeExact by remember { mutableStateOf(Reminders.canBeExact(context)) }
+    var canBubble by remember { mutableStateOf(GospelBubble.isAllowed(context)) }
 
     // The permissions are granted from the settings of the phone
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         canNotify = Reminders.canNotify(context)
+        canBubble = GospelBubble.isAllowed(context)
         val wasExact = canBeExact
         canBeExact = Reminders.canBeExact(context)
         if (canBeExact && !wasExact) {
@@ -157,15 +160,38 @@ fun RemindersScreen(activity: LecturesActivity) {
                 }
             })
 
-            if (Reminders.list.none { it.kind == ReminderKind.GOSPEL }) {
-                Suggestion("L’Évangile, chaque matin", "Tous les jours à 8 h 00") {
-                    save(Reminder(Reminders.newId(), ReminderKind.GOSPEL, 8, 0))
+            val gospelHours = Reminders.list.filter { it.kind == ReminderKind.GOSPEL }
+            if (gospelHours.isEmpty()) {
+                Suggestion("L’Évangile, chaque matin", "À 7 h 00") {
+                    save(Reminder(Reminders.newId(), ReminderKind.GOSPEL, 7, 0))
+                }
+            } else if (gospelHours.size == 1) {
+                val hour = if (gospelHours.first().hour < 12) 13 else 7
+                Suggestion("Une deuxième heure pour l’Évangile", "À $hour h 00, si tu ne l’as pas encore lu") {
+                    save(Reminder(Reminders.newId(), ReminderKind.GOSPEL, hour, 0))
+                }
+            }
+            if (Reminders.list.none { it.kind == ReminderKind.UNREAD }) {
+                Suggestion("Les Évangiles que tu as manqués", "À 19 h 00, après 2 jours sans lire") {
+                    save(Reminder(Reminders.newId(), ReminderKind.UNREAD, 19, 0))
+                }
+            }
+            if (Reminders.list.none { it.kind == ReminderKind.SHARE }) {
+                Suggestion("Partager l’Évangile", "À 9 h 00, si ce n’est pas déjà fait") {
+                    save(Reminder(Reminders.newId(), ReminderKind.SHARE, 9, 0))
                 }
             }
             if (Reminders.list.none { it.kind == ReminderKind.COMPLINE }) {
                 Suggestion("Les Complies, avant de dormir", "Tous les jours à 21 h 30") {
                     save(Reminder(Reminders.newId(), ReminderKind.COMPLINE, 21, 30))
                 }
+            }
+
+            if (Reminders.hasGospel) {
+                AlertRow(canNotify, canBubble, onTry = {
+                    Reminders.tryNow(context)
+                    activity.shell.show("Quitte l’application : l’Évangile arrive dans 5 secondes")
+                })
             }
 
             Pill(
@@ -208,6 +234,7 @@ private fun ReminderCard(reminder: Reminder, onEdit: () -> Unit, onToggle: (Bool
         Column(Modifier.weight(1f)) {
             Text(reminder.timeLabel, style = AelfType.screenTitle, color = if (reminder.isEnabled) colors.ink else colors.inkSoft)
             Text("${reminder.kind.title} · ${reminder.daysLabel.replaceFirstChar { it.lowercase() }}", style = AelfType.body, color = colors.inkSoft)
+            reminder.kind.condition?.let { Text(it, style = AelfType.small, color = colors.inkSoft) }
         }
         Toggle(reminder.isEnabled, "${reminder.kind.title}, ${reminder.timeLabel}", onToggle)
     }
@@ -220,11 +247,51 @@ private fun QuestionRow(onToggle: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(GospelQuestion.TITLE, style = AelfType.cardTitle, color = colors.ink)
-            Text("Je te le demande à 12 h 30, 17 h et 20 h 30, jusqu’à ce que tu dises oui.", style = AelfType.small, color = colors.inkSoft)
+            val times = GospelQuestion.times(Reminders.list, Calendar.getInstance().get(Calendar.DAY_OF_WEEK)).map(GospelQuestion::label)
+            val hours = if (times.size > 1) times.dropLast(1).joinToString(", ") + " et " + times.last() else times.firstOrNull()
+            Text(
+                if (hours == null) "Tes rappels s’en occupent déjà." else "Je te le demande à $hours, jusqu’à ce que tu dises oui.",
+                style = AelfType.small, color = colors.inkSoft
+            )
         }
         Toggle(GospelQuestion.isEnabled, GospelQuestion.TITLE, onToggle)
     }
     HorizontalDivider(color = colors.line, thickness = 1.dp)
+}
+
+/** What the reminder looks like, and how to make it float above the other applications. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AlertRow(canNotify: Boolean, canBubble: Boolean, onTry: () -> Unit) {
+    val colors = Aelf.colors
+    val context = LocalContext.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(co.epitre.aelf_lectures.ui.SmallCardShape)
+            .background(colors.surface)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(if (canBubble) "L’Évangile arrive dans une bulle" else "L’Évangile surgit en haut de l’écran", style = AelfType.section, color = colors.ink)
+        Text(
+            when {
+                canBubble -> "Elle flotte au-dessus de tes applications. Touche-la pour lire ou écouter, sans rien quitter."
+                GospelBubble.isSupported -> "Il peut aussi flotter dans une bulle, au-dessus de tes applications : choisis « Toutes les conversations » dans les réglages de ton téléphone."
+                else -> "Même quand l’application est fermée."
+            },
+            style = AelfType.small, color = colors.inkSoft
+        )
+        FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) {
+            if (canNotify) {
+                Pill("Essayer", onTry, icon = Huge.Bell, style = PillStyle.FILLED)
+            }
+            if (GospelBubble.isSupported && !canBubble) {
+                Pill("Activer la bulle", { GospelBubble.openSettings(context) })
+            }
+        }
+    }
 }
 
 @Composable
@@ -245,7 +312,7 @@ private fun Notice(title: String, text: String, action: String, onAction: () -> 
     ) {
         Text(title, style = AelfType.section, color = colors.ink)
         Text(text, style = AelfType.small, color = colors.inkSoft)
-        Pill(action, onAction, Modifier.padding(top = 6.dp))
+        Pill(action, onAction, Modifier.padding(top = 6.dp), style = PillStyle.LIGHT)
     }
 }
 
@@ -279,6 +346,8 @@ private fun ReminderEditor(reminder: Reminder, onDismiss: () -> Unit, onSave: (R
                         }, icon = candidate.icon)
                     }
                 }
+
+                kind.condition?.let { Text("$it.", style = AelfType.small, color = colors.inkSoft) }
 
                 SectionTitle("Quels jours ?")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -345,5 +414,7 @@ private val ReminderKind.icon: ImageVector
         ReminderKind.GOSPEL -> Huge.Cross
         ReminderKind.MASS -> Huge.Church
         ReminderKind.TO_READ -> Huge.Bookmark
+        ReminderKind.UNREAD -> Huge.Calendar
+        ReminderKind.SHARE -> Huge.Share
         else -> what?.let(Hour::of)?.icon ?: Huge.Clock
     }

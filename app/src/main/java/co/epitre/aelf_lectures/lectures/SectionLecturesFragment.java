@@ -35,6 +35,7 @@ import co.epitre.aelf_lectures.lectures.data.WhatWhen;
 import co.epitre.aelf_lectures.lectures.data.office.Lecture;
 import co.epitre.aelf_lectures.lectures.data.office.LectureVariants;
 import co.epitre.aelf_lectures.lectures.data.office.Office;
+import co.epitre.aelf_lectures.gospel.GospelShare;
 import co.epitre.aelf_lectures.library.LibraryItem;
 import co.epitre.aelf_lectures.library.Readings;
 import co.epitre.aelf_lectures.settings.SettingsActivity;
@@ -450,7 +451,13 @@ public class SectionLecturesFragment extends SectionFragment implements
 
     @Override
     public void onShareText() {
-        onShare();
+        // Those who receive the Gospel want its text rather than a link
+        LibraryItem item = mViewPager == null ? null : getReadingItem(mViewPager.getCurrentItem());
+        if (GospelShare.dateOf(item) != null) {
+            GospelShare.share(activity, item);
+        } else {
+            onShare();
+        }
     }
 
     //

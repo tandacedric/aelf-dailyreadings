@@ -35,6 +35,7 @@ import co.epitre.aelf_lectures.base.DialogsKt;
 import co.epitre.aelf_lectures.base.SectionFragment;
 import co.epitre.aelf_lectures.bible.SectionBibleFragment;
 import co.epitre.aelf_lectures.home.HomeFragment;
+import co.epitre.aelf_lectures.gospel.UnreadFragment;
 import co.epitre.aelf_lectures.home.Meditation;
 import co.epitre.aelf_lectures.lectures.SectionLecturesFragment;
 import co.epitre.aelf_lectures.library.Library;
@@ -433,6 +434,8 @@ public class LecturesActivity extends BaseActivity implements
                     openNote(chunks[2], link.getQueryParameter("start"));
                 } else if (path.equals("/reminders")) {
                     setSection(new RemindersFragment());
+                } else if (path.equals("/unread")) {
+                    setSection(new UnreadFragment());
                 } else if (path.equals("/voice")) {
                     setSection(new VoiceFragment());
                 } else if (path.equals("/appearance")) {

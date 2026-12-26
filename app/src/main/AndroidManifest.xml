@@ -102,6 +102,25 @@
 		    </intent-filter>
         </activity>
 
+        <!-- The Gospel above the other applications. Same constraints as any bubble. -->
+        <activity
+            android:name="co.epitre.aelf_lectures.reminders.GospelBubbleActivity"
+            android:allowEmbedded="true"
+            android:documentLaunchMode="always"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:resizeableActivity="true"
+            android:taskAffinity="" />
+
+        <!-- Shares the Gospel from the notifications, without opening the application -->
+        <activity
+            android:name="co.epitre.aelf_lectures.gospel.ShareGospelActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Keeps on reading aloud in the background -->
         <service
             android:name="co.epitre.aelf_lectures.speech.SpeechService"

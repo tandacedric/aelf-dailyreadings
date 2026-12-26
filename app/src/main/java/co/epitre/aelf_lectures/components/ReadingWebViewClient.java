@@ -24,9 +24,21 @@ public class ReadingWebViewClient extends WebViewClient {
     private static final String SPEECH_URL = "aelf:speech/";
 
     static final String NEXT_PAGE_URL = "aelf:next-page";
+
+    /**
+     * Prefix of the links handled by the page itself
+     */
+    public static final String ACTION_URL = "aelf:page-action/";
+
+    public interface ActionListener {
+        void onAction(@NonNull String action);
+    }
+
+    private final ActionListener mOnAction;
     private final Runnable mOnNextPage;
 
-    public ReadingWebViewClient(@NonNull LecturesActivity activity, @NonNull WebView webView, @NonNull Runnable onPageLoaded, @NonNull Runnable onNextPage) {
+    public ReadingWebViewClient(@NonNull LecturesActivity activity, @NonNull WebView webView, @NonNull Runnable onPageLoaded, @NonNull Runnable onNextPage, @NonNull ActionListener onAction) {
+        mOnAction = onAction;
         mOnNextPage = onNextPage;
         mOnPageLoaded = onPageLoaded;
         mWebView = webView;
@@ -56,6 +68,11 @@ public class ReadingWebViewClient extends WebViewClient {
 
         if (url.equals(NEXT_PAGE_URL)) {
             mOnNextPage.run();
+            return true;
+        }
+
+        if (url.startsWith(ACTION_URL)) {
+            mOnAction.onAction(url.substring(ACTION_URL.length()));
             return true;
         }
 

@@ -5,7 +5,11 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import co.epitre.aelf_lectures.LecturesActivity;
 import co.epitre.aelf_lectures.components.ReadingFragment;
+import co.epitre.aelf_lectures.components.ReadingWebViewClient;
+import co.epitre.aelf_lectures.gospel.GospelPage;
+import co.epitre.aelf_lectures.lectures.data.OfficeTypes;
 import co.epitre.aelf_lectures.lectures.data.office.Lecture;
 import co.epitre.aelf_lectures.lectures.data.office.LectureVariants;
 import co.epitre.aelf_lectures.highlights.HighlightPage;
@@ -25,6 +29,9 @@ public class LectureFragment extends ReadingFragment {
     public static final String ARG_VARIANT = "variant";
     public static final String ARG_WHAT = "office";
     public static final String ARG_WHEN = "date";
+
+    @Nullable
+    private GospelPage gospelPage;
 
     @Nullable
     @Override
@@ -59,6 +66,62 @@ public class LectureFragment extends ReadingFragment {
         }
         LibraryItem reading = parent.getReadingItem(args.getInt(ARG_POSITION));
         return reading == null ? null : Readings.passage(reading, text);
+    }
+
+    //
+    // Is the Gospel read ?
+    //
+
+    @Override
+    protected void onPageLoaded() {
+        super.onPageLoaded();
+        Bundle args = getArguments();
+        SectionLecturesFragment parent = (SectionLecturesFragment)getParentFragment();
+        if (args == null || parent == null || mWebView == null) {
+            return;
+        }
+        stopGospel();
+        gospelPage = GospelPage.of((LecturesActivity) requireActivity(), mWebView, parent.getReadingItem(args.getInt(ARG_POSITION)));
+        // The pages around the displayed one are loaded in advance
+        if (gospelPage != null && isResumed()) {
+            gospelPage.start();
+        }
+    }
+
+    @Override
+    protected void onPageAction(@NonNull String action) {
+        if (gospelPage != null) {
+            gospelPage.onAction(action);
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (gospelPage != null) {
+            gospelPage.start();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (gospelPage != null) {
+            gospelPage.stop();
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        stopGospel();
+        super.onDestroyView();
+    }
+
+    private void stopGospel() {
+        if (gospelPage != null) {
+            gospelPage.stop();
+            gospelPage = null;
+        }
     }
 
     @Override
@@ -109,6 +172,9 @@ public class LectureFragment extends ReadingFragment {
         // The numbers of the verses are in the margin
         htmlString.append(body.contains("class=\"verse\"") ? "<body class=\"numbered\">" : "<body>");
         htmlString.append(body);
+        if (parent.getOfficeType() == OfficeTypes.MESSE && Readings.isGospel(lecture)) {
+            htmlString.append(GospelPage.html(ReadingWebViewClient.ACTION_URL));
+        }
         htmlString.append(getNextPageHtml(parent.getNextPageTitle(position)));
         htmlString.append("<script src=\"js/lecture.js\" charset=\"utf-8\"></script>\n");
         htmlString.append(getHighlightsHtml(target));

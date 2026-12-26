@@ -17,7 +17,19 @@ enum class ReminderKind(val title: String, val what: OfficeTypes?, val defaultHo
     NONE("None", OfficeTypes.NONE, 15),
     VESPERS("Vêpres", OfficeTypes.VEPRES, 18),
     COMPLINE("Complies", OfficeTypes.COMPLIES, 21),
-    TO_READ("Ma liste à lire", null, 20)
+    TO_READ("Ma liste à lire", null, 20),
+    UNREAD("Évangiles pas encore lus", null, 19),
+    SHARE("Partager l’Évangile", null, 9);
+
+    /** These ones stay silent when there is nothing to say */
+    val condition: String?
+        get() = when (this) {
+            GOSPEL -> "Seulement si tu ne l’as pas encore lu"
+            TO_READ -> "Seulement s’il reste des textes à lire"
+            UNREAD -> "Après 2 jours sans lire l’Évangile"
+            SHARE -> "Seulement si tu ne l’as pas encore partagé"
+            else -> null
+        }
 }
 
 data class Reminder(
@@ -60,6 +72,13 @@ data class Reminder(
         }
         return null
     }
+
+    /** Is there another reminder of the same kind earlier in the day ? */
+    fun comesAgain(all: List<Reminder>, dayOfWeek: Int): Boolean = all.any {
+        it.isEnabled && it.kind == kind && it.id != id && dayOfWeek in it.days && it.minuteOfDay < minuteOfDay
+    }
+
+    val minuteOfDay: Int get() = hour * 60 + minute
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)

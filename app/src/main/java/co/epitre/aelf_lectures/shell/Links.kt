@@ -8,6 +8,9 @@ object Links {
     const val NOTES = "$BASE/notes"
     const val LIBRARY = "$BASE/library"
     const val REMINDERS = "$BASE/reminders"
+
+    /** The Gospels of the last days which were not read */
+    const val UNREAD = "$BASE/unread"
     const val VOICE = "$BASE/voice"
     const val APPEARANCE = "$BASE/appearance"
     const val MOOD = "$BASE/mood"

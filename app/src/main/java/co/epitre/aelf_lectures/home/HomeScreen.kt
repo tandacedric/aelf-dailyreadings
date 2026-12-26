@@ -82,6 +82,8 @@ import co.epitre.aelf_lectures.pray.Hour
 import co.epitre.aelf_lectures.pray.icon
 import co.epitre.aelf_lectures.reminders.GospelQuestion
 import co.epitre.aelf_lectures.reminders.Reminder
+import co.epitre.aelf_lectures.gospel.GospelShare
+import co.epitre.aelf_lectures.gospel.UnreadRow
 import co.epitre.aelf_lectures.reminders.Reminders
 import co.epitre.aelf_lectures.settings.SettingsActivity
 import co.epitre.aelf_lectures.shell.Links
@@ -111,6 +113,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val KEY_FIRST_NAME = "first_name"
+private const val KEY_NO_OFFER = "no_reminders_offer"
 
 @Composable
 fun HomeScreen(activity: LecturesActivity) {
@@ -122,7 +125,10 @@ fun HomeScreen(activity: LecturesActivity) {
     var attempt by remember { mutableIntStateOf(0) }
 
     // The application may be opened again hours later, or the day after
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = AelfDate() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        now = AelfDate()
+        Meditation.refresh(context)
+    }
 
     LaunchedEffect(now.toIsoString(), attempt) {
         isLoading = true
@@ -154,6 +160,7 @@ fun HomeScreen(activity: LecturesActivity) {
                 verticalArrangement = Arrangement.spacedBy(32.dp)
             ) {
                 GospelCard(activity, day, isLoading, onRetry = { attempt++ })
+                RemindersOffer(activity)
                 Tiles(activity, now)
                 Question(activity, now, day?.gospel?.item)
                 MoodSection(activity)
@@ -379,6 +386,7 @@ private fun GospelCard(activity: LecturesActivity, day: Day?, isLoading: Boolean
 // Question of the day
 //
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Question(activity: LecturesActivity, now: AelfDate, gospel: LibraryItem?) {
     val colors = Aelf.colors
@@ -395,7 +403,14 @@ private fun Question(activity: LecturesActivity, now: AelfDate, gospel: LibraryI
         if (isDone) {
             Text("Garde une parole avec toi, elle t’accompagnera jusqu’à ce soir.", style = AelfType.body, color = colors.inkSoft)
             Spacer(Modifier.height(16.dp))
-            Pill("Noter ce que j’en garde", { activity.open(Links.note(Notes.create(context, NoteKind.UNDERSTOOD, gospel).id)) }, icon = Huge.Edit)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (gospel != null) {
+                    val isShared = today in Meditation.sharedDays
+                    Pill(if (isShared) "Partagé" else "Partager l’Évangile", { GospelShare.share(activity, gospel) }, icon = Huge.Share,
+                        style = if (isShared) PillStyle.TINTED else PillStyle.FILLED)
+                }
+                Pill("Noter ce que j’en garde", { activity.open(Links.note(Notes.create(context, NoteKind.UNDERSTOOD, gospel).id)) }, icon = Huge.Edit)
+            }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Pill("Oui", icon = Huge.Done, style = PillStyle.FILLED, onClick = {
@@ -414,6 +429,48 @@ private fun Question(activity: LecturesActivity, now: AelfDate, gospel: LibraryI
         }
         Spacer(Modifier.height(24.dp))
         Week(now)
+        UnreadRow(activity, Modifier.padding(top = 14.dp))
+    }
+}
+
+/** Nobody is reminded of anything without having asked for it: offer it once. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RemindersOffer(activity: LecturesActivity) {
+    val colors = Aelf.colors
+    val context = LocalContext.current
+    val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    var isRefused by remember { mutableStateOf(preferences.getBoolean(KEY_NO_OFFER, false)) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        activity.shell.show(if (isGranted) "C’est noté : à 7 h, et à 13 h si besoin" else "Active les notifications pour recevoir tes rappels")
+    }
+    if (isRefused || Reminders.hasGospel) {
+        return
+    }
+    SoftCard(padding = PaddingValues(start = 22.dp, end = 10.dp, top = 12.dp, bottom = 22.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Je te rappelle l’Évangile ?", style = AelfType.question, color = colors.ink, modifier = Modifier.weight(1f))
+            RoundIconButton(Huge.Close, "Non merci", {
+                preferences.edit { putBoolean(KEY_NO_OFFER, true) }
+                isRefused = true
+            }, tint = colors.inkSoft)
+        }
+        Text(
+            "Chaque matin à 7 h, puis à 13 h si tu ne l’as pas encore lu. Je te dirai aussi ceux que tu as manqués, et je te rappellerai de le partager.",
+            style = AelfType.body, color = colors.inkSoft, modifier = Modifier.padding(end = 12.dp)
+        )
+        Spacer(Modifier.height(16.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pill("Oui, rappelle-moi", icon = Huge.Bell, style = PillStyle.FILLED, onClick = {
+                Reminders.addGospel(context)
+                if (!Reminders.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    activity.shell.show("C’est noté : à 7 h, et à 13 h si besoin", "Régler") { activity.open(Links.REMINDERS) }
+                }
+            })
+            Pill("Choisir les heures", { activity.open(Links.REMINDERS) })
+        }
     }
 }
 

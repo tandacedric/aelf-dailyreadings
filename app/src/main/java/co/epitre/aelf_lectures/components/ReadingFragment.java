@@ -94,7 +94,13 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
         );
     }
 
-    private void onPageLoaded() {
+    /**
+     * The reader touched one of the actions of the page
+     */
+    protected void onPageAction(@NonNull String action) {
+    }
+
+    protected void onPageLoaded() {
         isPageLoaded = true;
         isListening = false;
         speakingIds = Collections.emptyList();
@@ -338,7 +344,7 @@ public abstract class ReadingFragment extends Fragment implements AelfWebView.Co
         mWebviewPlaceHolder = replaceView(R.id.LectureView, rootView, mWebView);
 
         // Install theme and styling hooks
-        mWebView.setWebViewClient(new ReadingWebViewClient(lecturesActivity, mWebView, this::onPageLoaded, this::showNextPage));
+        mWebView.setWebViewClient(new ReadingWebViewClient(lecturesActivity, mWebView, this::onPageLoaded, this::showNextPage, this::onPageAction));
 
         // Install Zoom support
         mWebView.setOnTouchListener(new ReadingPinchToZoomListener(getContext(), mWebView));

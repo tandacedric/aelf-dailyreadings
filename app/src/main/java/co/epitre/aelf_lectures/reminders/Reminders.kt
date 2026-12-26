@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,12 @@ object Reminders {
     private const val TAG = "Reminders"
     private const val KEY_REMINDERS = "reminders"
     private const val SNOOZE_REQUEST_OFFSET = 100_000
+    private const val TEST_REQUEST_CODE = 200_001
+    private const val TEST_DELAY_MS = 5_000L
+
+    private val GOSPEL_REMINDERS = listOf(
+        ReminderKind.GOSPEL to 7, ReminderKind.SHARE to 9, ReminderKind.GOSPEL to 13, ReminderKind.UNREAD to 19
+    )
 
     var list by mutableStateOf<List<Reminder>>(emptyList())
         private set
@@ -42,12 +50,34 @@ object Reminders {
         val others = list.filter { it.id != reminder.id }
         write(context, others + reminder)
         schedule(context, reminder)
+        GospelQuestion.schedule(context)
     }
 
     fun delete(context: Context, reminder: Reminder) {
         write(context, list.filter { it.id != reminder.id })
         alarms(context).cancel(alarmIntent(context, reminder.id, false))
         alarms(context).cancel(alarmIntent(context, reminder.id, true))
+        GospelQuestion.schedule(context)
+    }
+
+    /** Every morning, then at lunch time if it was not read. And what helps not to miss any. */
+    fun addGospel(context: Context) {
+        val missing = GOSPEL_REMINDERS.filter { (kind, hour) -> list.none { it.kind == kind && it.hour == hour } }
+        missing.forEach { (kind, hour) -> save(context, Reminder(newId(), kind, hour, 0)) }
+    }
+
+    val hasGospel: Boolean get() = list.any { it.kind == ReminderKind.GOSPEL && it.isEnabled }
+
+    /** Shows the Gospel of the day in a few seconds, the time to leave the application */
+    fun tryNow(context: Context) {
+        val app = context.applicationContext
+        val intent = Intent(app, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_TEST)
+        if (canBeExact(app)) {
+            val alarm = PendingIntent.getBroadcast(app, TEST_REQUEST_CODE, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            setAlarm(app, System.currentTimeMillis() + TEST_DELAY_MS, alarm)
+        } else {
+            Handler(Looper.getMainLooper()).postDelayed({ app.sendBroadcast(intent) }, TEST_DELAY_MS)
+        }
     }
 
     /** The next reminder to ring, and when */

@@ -23,7 +23,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import co.epitre.aelf_lectures.home.Meditation
-import co.epitre.aelf_lectures.lectures.data.AelfDate
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 
@@ -468,7 +467,7 @@ object Speech {
             if (index >= (state.track?.segments?.lastIndex ?: 0)) {
                 // Listening to the whole Gospel is a way to meditate it
                 val date = state.track?.gospelDate
-                appContext?.let { if (date != null && date == AelfDate().toIsoString()) Meditation.set(it, date, true) }
+                appContext?.let { if (date != null) Meditation.onRead(it, date) }
                 if (state.hasNextTrack) nextTrack() else stop()
             }
         }
